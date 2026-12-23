@@ -43,6 +43,78 @@ public final class EncounterTests {
         h.succeed();
     }
 
+    @GameTest(template="arena",batch="knight_casts")
+    public static void relicReprisal(GameTestHelper h) {
+        var p=new Pilot(h);
+        var boss=battle(h,p,1);
+        try {
+            var melee=p.damageSources().playerAttack(p);
+            h.assertTrue(boss.hurt(melee,12),"Normal attack rejected");
+            for(int i=0;i<20;i++) boss.reprisal.tick(boss);
+            h.assertTrue(p.total==0,"Empty hand reflected");
+            for(var relic:TwfFinalBoss.RELICS) {
+                boss.tickCount+=20;
+                boss.invulnerableTime=0;
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,new net.minecraft.world.item.ItemStack(relic.get()));
+                float old=p.total;
+                Fx.take(p);
+                h.assertTrue(boss.hurt(melee,12),"Melee hit lost");
+                h.assertTrue(WeaponCombat.hurt(p,boss,9),"Companion skill hit lost");
+                for(int i=0;i<6;i++) boss.reprisal.tick(boss);
+                var paths=Fx.take(p).paths();
+                h.assertTrue(p.total==old && paths.stream().filter(path->path.kind()==Fx.Cue.DART
+                        || path.kind()==Fx.Cue.HEAVY_DART).count()==5,"Expected one delayed fan");
+                for(int i=0;i<20;i++) boss.reprisal.tick(boss);
+                h.assertTrue(Math.abs(p.total-old-expectedDamage(8))<.001,"Fan did not hit once");
+            }
+            boss.tickCount+=20;
+            float before=p.total;
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,net.minecraft.world.item.ItemStack.EMPTY);
+            h.assertTrue(WeaponCombat.hurt(p,boss,9),"Delayed skill rejected");
+            for(int i=0;i<20;i++) boss.reprisal.tick(boss);
+            h.assertTrue(Math.abs(p.total-before-expectedDamage(8))<.001,"Swapping weapons bypassed reflection");
+            boss.tickCount+=20;
+            before=p.total;
+            WeaponCombat.hurt(p,boss,9);
+            p.setPos(p.position().add(6,0,0));
+            for(int i=0;i<30;i++) boss.reprisal.tick(boss);
+            h.assertTrue(p.total==before,"Fan followed a dodging player");
+        } finally { boss.discard(); Fx.take(p); }
+        h.succeed();
+    }
+
+    @GameTest(template="arena",batch="knight_casts")
+    public static void sharedTrophyChest(GameTestHelper h) {
+        var players=new ArrayList<net.minecraft.server.level.ServerPlayer>();
+        for(int i=0;i<8;i++) players.add(new Pilot(h));
+        var arena=new TowerArena(h.getLevel(),players.get(0).position(),10,false);
+        try {
+            KnightLoot.place(arena,players);
+            var chest=(net.minecraft.world.level.block.entity.ChestBlockEntity)h.getLevel().getBlockEntity(arena.lootChest);
+            h.assertTrue(chest.saveWithoutMetadata().contains("LootTable"),"Personal loot mod cannot see the table");
+            LootChecks.chest(h,arena);
+            h.assertTrue(!chest.saveWithoutMetadata().contains("LootTable"),"Loot table not consumed");
+            int[] rolls=new int[4];
+            for(int seed=1;seed<=512;seed++) {
+                chest.clearContent();
+                chest.setLootTable(ResourceLocation.fromNamespaceAndPath(TwfFinalBoss.ID,"chests/apocalypse_knight"),seed);
+                LootChecks.chest(h,arena);
+                int n=0;
+                for(int i=0;i<chest.getContainerSize();i++) {
+                    var stack=chest.getItem(i);
+                    if(TwfFinalBoss.RELICS.stream().anyMatch(item->stack.is(item.get()))) n++;
+                }
+                rolls[n]++;
+            }
+            h.assertTrue(rolls[1]>rolls[2] && rolls[2]>rolls[3] && rolls[3]>0,
+                    "Missing or misweighted bonus rolls "+Arrays.toString(rolls));
+            var trophy=KnightRegistry.TROPHY_BLOCK.get().defaultBlockState();
+            var drops=net.minecraft.world.level.block.Block.getDrops(trophy,h.getLevel(),arena.lootChest.above(),null);
+            h.assertTrue(drops.size()==1 && drops.get(0).is(KnightRegistry.TROPHY.get()),"Trophy not recoverable");
+        } finally { LootChecks.clear(arena); }
+        h.succeed();
+    }
+
     static final class Pilot extends FakePlayer {
         float total;
         Pilot(GameTestHelper h) {
@@ -75,7 +147,8 @@ public final class EncounterTests {
                 float health=boss.getHealth(), yaw=boss.getYRot();
                 Vec3 feet=boss.position();
                 p.setPos(feet.add(2,0,0));
-                h.assertTrue(WeaponCombat.hurt(p,boss,10) && Math.abs(boss.getHealth()-health+armoured(10))<.01,
+                // Rest is safe for normal hits. A relic deliberately provokes its own counter.
+                h.assertTrue(boss.hurt(p.damageSources().playerAttack(p),10) && Math.abs(boss.getHealth()-health+armoured(10))<.01,
                         "Shield or flying mitigation during recovery "+row[0]);
                 float before=p.total;
                 Fx.take(p);
@@ -346,7 +419,7 @@ public final class EncounterTests {
                     "Lethal weapon skill bypassed the survival trial");
             for(int i=0;i<640;i++) { steps(boss,1); Fx.take(p); }
             h.assertTrue(!boss.isAlive(),"not defeated after survival");
-            LootChecks.chest(h,arena,1);
+            LootChecks.chest(h,arena);
             h.assertTrue(!p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG).contains("twffinalboss:victory")
                     && Victory.claim(p,1)==0,"Chest victory also credited the old reward account");
         } finally {

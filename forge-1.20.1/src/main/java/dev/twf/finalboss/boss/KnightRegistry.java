@@ -24,6 +24,9 @@ public final class KnightRegistry {
     private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, TwfFinalBoss.ID);
     private static final DeferredRegister<Item> TROPHIES = DeferredRegister.create(ForgeRegistries.ITEMS, TwfFinalBoss.ID);
     static final RegistryObject<Item> CROWN=TROPHIES.register("apocalypse_crown",SealRewards.Crown::new);
+    static final RegistryObject<Block> TROPHY_BLOCK=BLOCKS.register("apocalypse_knight_trophy",KnightTrophy::new);
+    static final RegistryObject<Item> TROPHY=TROPHIES.register("apocalypse_knight_trophy",()->
+            new net.minecraft.world.item.BlockItem(TROPHY_BLOCK.get(),new Item.Properties().rarity(Rarity.EPIC).fireResistant()));
     static final RegistryObject<EntityType<GarrisonPin>> PIN=TYPES.register("star_shuttle",
             ()->EntityType.Builder.of(GarrisonPin::new,MobCategory.MISC).sized(.9f,1.6f)
                     .noSave().noSummon().clientTrackingRange(8).build("twffinalboss:star_shuttle"));

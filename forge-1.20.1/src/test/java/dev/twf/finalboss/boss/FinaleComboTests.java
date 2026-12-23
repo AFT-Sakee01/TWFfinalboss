@@ -153,7 +153,7 @@ public final class FinaleComboTests {
             high.verify(h);
             low.verify(h);
             h.assertTrue(!k.isAlive(),"Finale did not finish");
-            LootChecks.chest(h,k.arena,2);
+            LootChecks.chest(h,k.arena);
             h.assertTrue(Victory.claim(high,1)==0 && Victory.claim(low,1)==0,
                     "Shared chest also granted personal rewards");
         } finally {

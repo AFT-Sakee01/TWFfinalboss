@@ -3,13 +3,23 @@
   "pools": [
     {
       "rolls": 1,
+      "entries": [{ "type": "minecraft:item", "name": "twffinalboss:apocalypse_knight_trophy" }]
+    },
+    {
+      "rolls": 1,
+      "entries": [{ "type": "minecraft:loot_table", "name": "twffinalboss:chests/knight_weapon" }]
+    },
+    {
+      "rolls": 1,
+      "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.12 }],
+      "entries": [{ "type": "minecraft:loot_table", "name": "twffinalboss:chests/knight_bonus" }]
+    },
+    {
+      "rolls": { "type": "minecraft:uniform", "min": 2, "max": 4 },
       "entries": [
-        { "type": "minecraft:item", "name": "twffinalboss:toll_lance" },
-        { "type": "minecraft:item", "name": "twffinalboss:hoof_greatsword" },
-        { "type": "minecraft:item", "name": "twffinalboss:mirror_buckler" },
-        { "type": "minecraft:item", "name": "twffinalboss:storm_crossbow" },
-        { "type": "minecraft:item", "name": "twffinalboss:eclipse_staff" },
-        { "type": "minecraft:item", "name": "twffinalboss:four_riders_bell" }
+        { "type": "minecraft:tag", "name": "twffinalboss:knight_metals", "expand": true, "weight": 6 },
+        { "type": "minecraft:tag", "name": "twffinalboss:knight_spoils", "expand": true, "weight": 4 },
+        { "type": "minecraft:tag", "name": "twffinalboss:knight_charms", "expand": true, "weight": 1 }
       ]
     }
   ]

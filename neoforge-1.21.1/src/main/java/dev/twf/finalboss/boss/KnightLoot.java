@@ -14,7 +14,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.Container;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
@@ -24,7 +23,7 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.registries.BuiltInRegistries;
 
-/** One shared, already filled chest. Opening it never makes a second roll. */
+/** One loot-table chest per win. A personal-loot mod can still see the unopened table. */
 final class KnightLoot {
     private static final ResourceLocation TABLE=ResourceLocation.fromNamespaceAndPath(TwfFinalBoss.ID,"chests/apocalypse_knight");
     private static final ResourceLocation OAK=ResourceLocation.fromNamespaceAndPath("twilightforest","twilight_oak_chest");
@@ -38,27 +37,23 @@ final class KnightLoot {
     static void place(TowerArena arena,List<ServerPlayer> survivors) {
         if(survivors.isEmpty() || arena.lootChest!=null) return;
         var level=arena.level;
-        var table=level.getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, TABLE));
         BlockPos target=arena.lootOrigin();
-        Container chest=null;
-        int slot=0;
-        for(var player:survivors) {
-            var params=new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN,Vec3.atCenterOf(target))
-                    .withParameter(LootContextParams.THIS_ENTITY,player).withLuck(player.getLuck())
-                    .create(LootContextParamSets.CHEST);
-            for(var stack:table.getRandomItems(params)) {
-                if(chest==null || slot>=chest.getContainerSize()) {
-                    chest=create(arena,target);
-                    slot=0;
-                }
-                // Never replace someone's construction to fit a container.
-                if(chest==null) player.getInventory().placeItemBackInInventory(stack);
-                else chest.setItem(slot++,stack);
-            }
+        var chest=create(arena,target);
+        if(chest!=null) {
+            chest.setLootTable(ResourceKey.create(Registries.LOOT_TABLE,TABLE),level.random.nextLong());
+            chest.setChanged();
+            return;
         }
+        // No room on the roof. Deliver a single roll without overwriting player builds.
+        var player=survivors.get(0);
+        var table=level.getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE,TABLE));
+        var params=new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN,Vec3.atCenterOf(target))
+                .withParameter(LootContextParams.THIS_ENTITY,player).withLuck(player.getLuck())
+                .create(LootContextParamSets.CHEST);
+        for(var stack:table.getRandomItems(params)) player.getInventory().placeItemBackInInventory(stack);
     }
 
-    private static Container create(TowerArena arena,BlockPos origin) {
+    private static ChestBlockEntity create(TowerArena arena,BlockPos origin) {
         var level=arena.level;
         var block=BuiltInRegistries.BLOCK.get(OAK);
         if(!(block instanceof ChestBlock)) block=Blocks.CHEST;

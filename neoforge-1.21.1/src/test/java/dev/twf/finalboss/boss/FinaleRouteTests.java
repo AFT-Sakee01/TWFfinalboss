@@ -100,7 +100,7 @@ public final class FinaleRouteTests {
             LogUtils.getLogger().info("Crystal orbit radius={} speed={} hits={} damage={} dartFrames={} contacts={}",
                     radius,speed,p.hits.size(),p.total,darts,p.hits.size()<10?p.hits:"-");
             h.assertTrue(darts>480 && !k.isAlive(),"Missing pursuit or flight did not finish");
-            LootChecks.chest(h,k.arena,1);
+            LootChecks.chest(h,k.arena);
             return p.hits.size();
         } finally {
             k.discard();
@@ -167,7 +167,7 @@ public final class FinaleRouteTests {
             // combination in isolation, but lingering in an opening draws tracking fire.
             h.assertTrue(p.hits.size()>=10,"Pausing at each old opening evaded the physical barrage "+p.hits);
             h.assertTrue(!k.isAlive(),"Route did not finish the encounter");
-            LootChecks.chest(h,k.arena,1);
+            LootChecks.chest(h,k.arena);
         } finally {
             k.discard();
             LootChecks.clear(k.arena);

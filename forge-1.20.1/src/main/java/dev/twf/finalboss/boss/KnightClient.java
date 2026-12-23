@@ -162,6 +162,7 @@ public final class KnightClient {
                         LastSanctumArt.draw(m,glow,s.a(),eye,w+e.getPartialTick(),opacity);
                         double t=w-1+e.getPartialTick();
                         if(w>=0) {
+                            AstraStars.draw(glow,t,opacity,e.getProjectionMatrix());
                             LastLoomArt.draw(m,glow,s.a(),eye,t,opacity);
                             LastSalvoArt.draw(m,glow,s.a(),eye,t,opacity,trail.frame);
                             LastPatrolArt.draw(m,glow,s.a(),eye,t,opacity,trail.frame);

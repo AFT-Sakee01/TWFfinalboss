@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "twilightforest:fiery_ingot", "required": false },
+    { "id": "twilightforest:knightmetal_ingot", "required": false },
+    { "id": "twilightforest:carminite", "required": false }
+  ]
+}

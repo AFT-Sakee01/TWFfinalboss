@@ -65,6 +65,7 @@ public final class ApocalypseKnight extends PathfinderMob implements Enemy, Weap
     final Airborne airborne=new Airborne(this);
     final KnightAim aim=new KnightAim(this);
     final OuterSpears spears=new OuterSpears(this);
+    final RelicReprisal reprisal=new RelicReprisal();
     final TowerJudgement judgement=new TowerJudgement(this);
     final Rotation rotation = new Rotation();
     TowerArena arena;
@@ -283,6 +284,7 @@ public final class ApocalypseKnight extends PathfinderMob implements Enemy, Weap
         if (!party.remove(p)) return;
         if(!closed && range==null && arena.managed && countdown==0 && p.isDeadOrDying())
             fallen.add(p.getUUID());
+        reprisal.leave(p);
         if(finale!=null) finale.depart(p);
         mirror.remove(p);
         judgement.reset(p);
@@ -334,6 +336,8 @@ public final class ApocalypseKnight extends PathfinderMob implements Enemy, Weap
             tickFinale();
             return;
         }
+        reprisal.tick(this);
+        if(closed) return;
         boolean proceed=range==null || range.advance();
         if(!closed) airborne.tick();
         if(closed) return;
@@ -637,6 +641,7 @@ public final class ApocalypseKnight extends PathfinderMob implements Enemy, Weap
         transit=null;
         needsEntry=tired=false;
         clearCast();
+        reprisal.clear();
         // Already released attacks coast away harmlessly during the final fight.
         spears.clear();
         aftershock.clear();
@@ -914,7 +919,14 @@ public final class ApocalypseKnight extends PathfinderMob implements Enemy, Weap
         if (cast!=null && cast.block(p,src) || !allowsDamage(p)) return false;
         boolean hovering=aerialPose() && recovery>0;
         float adjusted=amount*(broken()?1.5f:flying() && !hovering?.6f:1f)*seals.armour();
-        if(range==null) return super.hurt(src,adjusted);
+        if(range==null) {
+            float before=getHealth();
+            boolean reflect=RelicReprisal.relic(p,src);
+            boolean hit=super.hurt(src,adjusted);
+            if(hit && reflect && !closed && !inFinale() && isAlive() && getHealth()<before)
+                reprisal.respond(this,p);
+            return hit;
+        }
         float before=getHealth();
         boolean hit=before>1 && super.hurt(src,Math.min(before-1,adjusted/scale));
         if(hit) range.hit(p,before-getHealth());
@@ -996,6 +1008,7 @@ public final class ApocalypseKnight extends PathfinderMob implements Enemy, Weap
     private void shutdown() {
         if (closed || level().isClientSide) return;
         closed=true;
+        reprisal.clear();
         fallen.clear();
         finale=null;
         pursuit.clear(world(),getUUID());

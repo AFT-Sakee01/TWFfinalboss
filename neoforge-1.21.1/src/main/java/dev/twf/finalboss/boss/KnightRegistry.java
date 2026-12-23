@@ -23,6 +23,9 @@ public final class KnightRegistry {
     private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(Registries.BLOCK, TwfFinalBoss.ID);
     private static final DeferredRegister<Item> TROPHIES = DeferredRegister.create(Registries.ITEM, TwfFinalBoss.ID);
     static final DeferredHolder<Item, ? extends Item> CROWN=TROPHIES.register("apocalypse_crown",SealRewards.Crown::new);
+    static final DeferredHolder<Block, ? extends Block> TROPHY_BLOCK=BLOCKS.register("apocalypse_knight_trophy",KnightTrophy::new);
+    static final DeferredHolder<Item, ? extends Item> TROPHY=TROPHIES.register("apocalypse_knight_trophy",()->
+            new net.minecraft.world.item.BlockItem(TROPHY_BLOCK.get(),new Item.Properties().rarity(Rarity.EPIC).fireResistant()));
     static final DeferredHolder<EntityType<?>, EntityType<GarrisonPin>> PIN=TYPES.register("star_shuttle",
             ()->EntityType.Builder.of(GarrisonPin::new,MobCategory.MISC).sized(.9f,1.6f)
                     .noSave().noSummon().clientTrackingRange(8).build("twffinalboss:star_shuttle"));

@@ -208,7 +208,7 @@ public final class CastleGameTests {
                     && level.getBlockState(boss.arena.lootChest).is(ForgeRegistries.BLOCKS.getValue(tf("twilight_oak_chest")))
                     && level.isEmptyBlock(boss.arena.lootChest.above()),"Victory chest sealed inside the field");
             checkCheckpoint(h,level,feetOnRoof,clicked);
-            LootChecks.chest(h,boss.arena,2);
+            LootChecks.chest(h,boss.arena);
             LootChecks.clear(boss.arena);
             checkRestored(h,level,original);
             h.assertTrue(level.getBlockState(clicked).is(violet),"Destroyed castle field");
@@ -311,7 +311,7 @@ public final class CastleGameTests {
             last.fixed(pilot,99999);
             step(last,640);
             h.assertTrue(!last.isAlive() && !last.arena.hasCheckpoint(),"Final victory did not reset progress");
-            LootChecks.chest(h,last.arena,1);
+            LootChecks.chest(h,last.arena);
             LootChecks.clear(last.arena);
             TowerArena.reseal(level,Long.MAX_VALUE,null);
             LogUtils.getLogger().info("Castle checkpoint passed: wipe, yellow field, demo isolation, air restart, logout and reset");
@@ -536,7 +536,7 @@ public final class CastleGameTests {
             h.assertTrue(!a.getAbilities().mayfly && !b.getAbilities().mayfly,"Flight leaked after victory");
             h.assertTrue(boss.seals.mask()==0 && a.getInventory().countItem(KnightRegistry.CROWN.get())==1
                     && b.getInventory().countItem(KnightRegistry.CROWN.get())==1,"Missing intact-seal victory crowns");
-            LootChecks.chest(h,boss.arena,2);
+            LootChecks.chest(h,boss.arena);
             h.assertTrue(Victory.claim(a,1)==0 && Victory.claim(b,6)==0,"Victory paid twice");
             LogUtils.getLogger().info("Castle victory and shared chest passed after {} ticks, {} hits, {} co-op rounds and {} interrupts",
                     ticks,hits,coops,interrupts);

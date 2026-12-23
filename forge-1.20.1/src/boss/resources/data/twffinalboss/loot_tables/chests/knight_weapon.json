@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        { "type": "minecraft:item", "name": "twffinalboss:toll_lance" },
+        { "type": "minecraft:item", "name": "twffinalboss:hoof_greatsword" },
+        { "type": "minecraft:item", "name": "twffinalboss:mirror_buckler" },
+        { "type": "minecraft:item", "name": "twffinalboss:storm_crossbow" },
+        { "type": "minecraft:item", "name": "twffinalboss:eclipse_staff" },
+        { "type": "minecraft:item", "name": "twffinalboss:four_riders_bell" }
+      ]
+    }
+  ]
+}

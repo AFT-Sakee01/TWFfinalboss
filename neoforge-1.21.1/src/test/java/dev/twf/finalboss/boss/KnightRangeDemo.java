@@ -24,6 +24,7 @@ final class KnightRangeDemo {
     static final boolean DEMO = Boolean.getBoolean("twffinalboss.knightDemo");
     static final boolean PILOT = Boolean.getBoolean("twffinalboss.knightPilot");
     private int pilotTick, pilotShot;
+    private BlockPos display;
     static final boolean BARRAGE=Boolean.getBoolean("twffinalboss.knightBarrage");
     static final boolean TARGETS=Boolean.getBoolean("twffinalboss.knightTargets");
     static final boolean FINALE=Boolean.getBoolean("twffinalboss.knightFinale");
@@ -92,7 +93,7 @@ final class KnightRangeDemo {
 
     boolean tick(Minecraft mc) {
         var stats = RangeClient.stats;
-        if (++ticks > (AIR ? 4600 : SHOW ? 2600 : FLOW ? 1600 : 600))
+        if (++ticks > (PILOT ? 720 : AIR ? 4600 : SHOW ? 2600 : FLOW ? 1600 : 600))
             throw new IllegalStateException("Range timed out in " + step + " screen=" + mc.screen + " stats=" + stats);
         if (step == Step.LEAVE) {
             if(PILOT) {
@@ -279,7 +280,9 @@ final class KnightRangeDemo {
         if(t==120) KeyMapping.click(DemoPilot.CAMERA.getKey());
         if(t==140 && (!DemoPilot.automatic() || mc.options.getCameraType().isFirstPerson()))
             throw new IllegalStateException("Automatic return");
-        if(t==240 || t==380 || t==475) {
+        if(t==92) display=BlockPos.containing(mc.player.position().add(.6,0,1.8));
+        if(t>92 && t<110) mc.player.lookAt(Anchor.EYES,Vec3.atCenterOf(display));
+        if(t==92 || t==110 || t==240 || t==380 || t==475) {
             var server=mc.getSingleplayerServer();
             var uuid=mc.player.getUUID();
             if(!KnightBattleSmoke.ownWorld(server)) throw new IllegalStateException("Wrong save");
@@ -288,6 +291,13 @@ final class KnightRangeDemo {
                 if(p==null || !KnightBattleSmoke.ownWorld(server)) return;
                 var live=TowerEvents.current(p);
                 if(live==null || !live.demo() || live.getId()!=id || !live.range.owns(p)) return;
+                if(t==92 || t==110) {
+                    var level=p.serverLevel();
+                    var trophy=KnightRegistry.TROPHY_BLOCK.get();
+                    if(t==92 && level.isEmptyBlock(display)) level.setBlockAndUpdate(display,trophy.defaultBlockState());
+                    if(t==110 && level.getBlockState(display).is(trophy)) level.removeBlock(display,false);
+                    return;
+                }
                 if(t==475) live.beginFinale();
                 else {
                     live.resetTarget();
@@ -299,8 +309,19 @@ final class KnightRangeDemo {
         }
         if(t%60==0) LogUtils.getLogger().info("Pilot check {} phase {} position {} hits {}",t,stats.timer(),mc.player.position(),stats.taken());
         if(t==345 && (!mc.player.getAbilities().flying || mc.player.getY()<center.y+2)) throw new IllegalStateException("No flight");
-        if(t==570) {
-            if(stats.timer()!=6 || pilotShot<5) throw new IllegalStateException("Incomplete pilot playback");
+        // Check the actual upward view only in the automated disposable world.
+        if(t==556) {
+            KeyMapping.click(DemoPilot.CONTROL.getKey());
+            KeyMapping.click(DemoPilot.CAMERA.getKey());
+        }
+        if(t>=560 && t<666) {
+            mc.player.setXRot(t<646?-90:-34);
+            mc.player.setYRot(t<586 || t>=626?0:180);
+        }
+        if(t==93 || t==604) mc.options.hideGui=true;
+        if(t==109 || t==663) mc.options.hideGui=false;
+        if(t==667) {
+            if(stats.timer()!=6 || pilotShot<10) throw new IllegalStateException("Incomplete pilot playback");
             next(Step.LEAVE);
             KnightBattleSmoke.send(mc,"twfboss range leave");
         }
@@ -318,7 +339,7 @@ final class KnightRangeDemo {
         if(FINALE && RECORD && id>=0 && stats==null && step!=Step.LEAVE) { record(mc); return; }
         if (stats == null || stats.entity() != id) return;
         if(PILOT && CHECK) {
-            if(pilotShot<5 && pilotTick>=new int[]{50,98,170,333,548}[pilotShot]) save(mc,"pilot-"+(++pilotShot)+".png");
+            if(pilotShot<10 && pilotTick>=new int[]{50,104,170,333,548,582,597,617,637,657}[pilotShot]) save(mc,"pilot-"+(++pilotShot)+".png");
             return;
         }
         if(ORBIT) {

@@ -25,7 +25,7 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 // Keep the standalone loot distribution buildable during parallel encounter work.
 def weaponsOnly = providers.gradleProperty('weaponsOnly').map { it.toBoolean() }
         .getOrElse(!file('src/main/java/dev/twf/finalboss/boss/ApocalypseKnight.java').exists())
-if (!weaponsOnly) version = '1.32.0'
+if (!weaponsOnly) version = '1.33.0'
 if (weaponsOnly) {
     sourceSets.main.java.exclude 'dev/twf/finalboss/boss/**'
     sourceSets.test.java.exclude 'dev/twf/finalboss/boss/**'

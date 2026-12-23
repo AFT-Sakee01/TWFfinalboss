@@ -220,7 +220,7 @@ public final class FinaleTests {
             f.tick();
             h.assertTrue(!k.isAlive() && Victory.claim(f.a,1)==0 && Victory.claim(f.b,1)==0,
                     "Last pilot did not win after the original attacker fell");
-            LootChecks.chest(h,k.arena,1);
+            LootChecks.chest(h,k.arena);
             f.checkCleanup();
         }
         h.succeed();
@@ -259,10 +259,10 @@ public final class FinaleTests {
                     } finally { buf.release(); }
                 }
             }
-            var chest=LootChecks.chest(h,f.k.arena,2);
+            var chest=LootChecks.chest(h,f.k.arena);
             chest.clearContent();
             f.k.die(f.k.damageSources().generic());
-            h.assertTrue(chest==LootChecks.chest(h,f.k.arena,0),"Death replay replaced the empty chest");
+            h.assertTrue(chest==LootChecks.empty(h,f.k.arena),"Death replay replaced the empty chest");
             for(var p:new Pilot[]{f.a,f.b})
                 h.assertTrue(Fx.take(p).shapes().stream().noneMatch(s->s.kind()==Fx.Kind.NOVA)
                         && Victory.claim(p,1)==0,"Replayed death or duplicate credit");

@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "twffinalboss:block/apocalypse_knight_trophy",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "twffinalboss:block/apocalypse_knight_trophy",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "twffinalboss:block/apocalypse_knight_trophy",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "twffinalboss:block/apocalypse_knight_trophy",
+      "y": 270
+    }
+  }
+}

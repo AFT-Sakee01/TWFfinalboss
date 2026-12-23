@@ -6,7 +6,7 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.148'
 }
 group = 'dev.twf.finalboss'
-version = '1.32.0'
+version = '1.33.0'
 base.archivesName = 'twffinalboss-1.21.1-neoforge'
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
