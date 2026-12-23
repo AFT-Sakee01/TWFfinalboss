@@ -1,0 +1,34 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "twffinalboss:item/toll_lance"
+  },
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [0, -90, 55],
+      "translation": [0, 7.5, 0],
+      "scale": [1.25, 1.25, 1.25]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [0, 90, -55],
+      "translation": [0, 7.5, 0],
+      "scale": [1.25, 1.25, 1.25]
+    },
+    "firstperson_righthand": {
+      "rotation": [0, -90, 25],
+      "translation": [1.13, 3.5, 1.13],
+      "scale": [0.82, 0.82, 0.82]
+    },
+    "firstperson_lefthand": {
+      "rotation": [0, 90, -25],
+      "translation": [1.13, 3.5, 1.13],
+      "scale": [0.82, 0.82, 0.82]
+    }
+  },
+  "overrides": [
+    {
+      "predicate": { "minecraft:cooldown": 0.75625 },
+      "model": "twffinalboss:item/toll_lance/lowered"
+    }
+  ]
+}

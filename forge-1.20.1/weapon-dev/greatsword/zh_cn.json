@@ -1,0 +1,14 @@
+{
+  "item.twffinalboss.hoof_greatsword": "归蹄大剑",
+  "item.twffinalboss.hoof_greatsword.skill": "旧路回锋 · 冷却 10 秒",
+  "item.twffinalboss.hoof_greatsword.record": "右键记路 3 秒，最多 14 格。再按可提前收剑。",
+  "item.twffinalboss.hoof_greatsword.marks": "每 4 格亮一枚蹄印，造成 16 / 22 / 28 点伤害。",
+  "item.twffinalboss.hoof_greatsword.return": "收剑半秒后残骑沿原路倒冲，左右各 1 格，每敌仅中一次。",
+  "item.twffinalboss.hoof_greatsword.fork": "每枚蹄印向两侧劈出蹄刃，路外敌人各受 6 点，整轮仅中一次。",
+  "item.twffinalboss.hoof_greatsword.flavor": "马已经死了。它还记得回来的路。",
+  "item.twffinalboss.hoof_greatsword.progress": "旧路回锋  ·  蹄印 %1$s / 3  ·  %2$s 格",
+  "item.twffinalboss.hoof_greatsword.sealed": "收剑  ·  蹄印 %1$s / 3  ·  残骑伤害 %2$s",
+  "item.twffinalboss.hoof_greatsword.short": "未走满 4 格，1 秒后可重试",
+  "item.twffinalboss.hoof_greatsword.ground": "双脚落地后才能记路",
+  "item.twffinalboss.hoof_greatsword.interrupted": "蹄印中断，1 秒后可重试"
+}

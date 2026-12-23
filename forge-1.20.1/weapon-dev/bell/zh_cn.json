@@ -1,0 +1,11 @@
+{
+  "item.twffinalboss.four_riders_bell": "四骑魂钟",
+  "item.twffinalboss.four_riders_bell.call": "右键点名 16 格内的敌人，三骑依次冲过原地，各造成 6 点伤害。",
+  "item.twffinalboss.four_riders_bell.mark": "第三声蹄响后 2 秒内，你或同队玩家可近战或手射箭矢敲响钟印。",
+  "item.twffinalboss.four_riders_bell.strike": "0.4 秒后，巨枪在命中处落下，对 3 格内的敌人造成 24 点伤害。",
+  "item.twffinalboss.four_riders_bell.star": "六道冰蓝星刃旋出，击中其余敌人各造成 8 点伤害，每轮限一次。",
+  "item.twffinalboss.four_riders_bell.cooldown": "可用于副手 · 冷却 14 秒",
+  "item.twffinalboss.four_riders_bell.busy": "已有魂钟点名了这个目标",
+  "item.twffinalboss.four_riders_bell.miss": "请瞄准 16 格内可见的敌人",
+  "item.twffinalboss.four_riders_bell.open": "钟印已开！用近战或箭矢敲响第四声"
+}

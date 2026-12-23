@@ -1,0 +1,66 @@
+{
+  "knight.spurs": {
+    "sounds": [
+      {
+        "name": "twffinalboss:knight/spurs",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "knight.crush": {
+    "sounds": [
+      {
+        "name": "twffinalboss:knight/crush",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "knight.gallop": {
+    "sounds": [
+      {
+        "name": "twffinalboss:knight/gallop",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "knight.rush": {
+    "sounds": [
+      {
+        "name": "twffinalboss:knight/rush",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "knight.specter": {
+    "sounds": [
+      {
+        "name": "twffinalboss:knight/specter",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "knight.fracture": {
+    "sounds": [
+      {
+        "name": "twffinalboss:knight/fracture",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "knight.cleave": {
+    "sounds": [
+      {
+        "name": "twffinalboss:knight/cleave",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "knight.bolt": {
+    "sounds": [
+      {
+        "name": "twffinalboss:knight/bolt",
+        "attenuation_distance": 72
+      }
+    ]
+  }
+}

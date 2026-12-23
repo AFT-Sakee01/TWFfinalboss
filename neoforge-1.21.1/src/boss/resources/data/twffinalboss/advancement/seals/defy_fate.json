@@ -1,0 +1,24 @@
+{
+  "parent": "minecraft:adventure/root",
+  "display": {
+    "icon": {
+      "id": "twffinalboss:apocalypse_crown"
+    },
+    "title": {
+      "translate": "advancements.twffinalboss.defy_fate"
+    },
+    "description": {
+      "translate": "advancements.twffinalboss.defy_fate.desc"
+    },
+    "frame": "challenge",
+    "hidden": true,
+    "announce_to_chat": true,
+    "show_toast": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}
+

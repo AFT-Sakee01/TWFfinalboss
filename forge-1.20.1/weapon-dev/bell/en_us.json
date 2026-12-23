@@ -1,0 +1,11 @@
+{
+  "item.twffinalboss.four_riders_bell": "Bell of the Four Riders",
+  "item.twffinalboss.four_riders_bell.call": "Use on a foe within 16 blocks. Three riders cross that spot for 6 damage each.",
+  "item.twffinalboss.four_riders_bell.mark": "After the third hoofbeat, you or a teammate have 2s to land a melee hit or an arrow.",
+  "item.twffinalboss.four_riders_bell.strike": "A lance falls 0.4s later, dealing 24 damage within 3 blocks of the hit.",
+  "item.twffinalboss.four_riders_bell.star": "Six icy blades spiral out, hitting other foes once each for 8 damage.",
+  "item.twffinalboss.four_riders_bell.cooldown": "Works in either hand · 14s cooldown",
+  "item.twffinalboss.four_riders_bell.busy": "Another bell has already called this foe",
+  "item.twffinalboss.four_riders_bell.miss": "Aim at a visible foe within 16 blocks",
+  "item.twffinalboss.four_riders_bell.open": "The mark is open! Land a melee hit or an arrow"
+}

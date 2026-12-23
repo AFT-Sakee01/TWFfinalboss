@@ -1,0 +1,23 @@
+{
+  "parent": "minecraft:adventure/root",
+  "display": {
+    "icon": {
+      "item": "twffinalboss:rotthorn_seed"
+    },
+    "title": {
+      "translate": "advancements.twffinalboss.lonely_king"
+    },
+    "description": {
+      "translate": "advancements.twffinalboss.lonely_king.desc"
+    },
+    "frame": "goal",
+    "hidden": false,
+    "announce_to_chat": true,
+    "show_toast": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

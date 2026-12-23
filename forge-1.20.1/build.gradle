@@ -1,0 +1,271 @@
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+
+plugins {
+    id 'java'
+    id 'net.minecraftforge.gradle' version '6.0.54'
+}
+
+// OneDrive marks synced directories read-only, which can prevent Gradle from
+// removing stale outputs. Only redirect this checkout's disposable build files.
+def syncRoot = System.getenv('OneDrive')
+def localData = System.getenv('LOCALAPPDATA')
+if (syncRoot && localData && projectDir.toPath().startsWith(file(syncRoot).toPath())) {
+    def checkout = UUID.nameUUIDFromBytes(projectDir.absolutePath.getBytes('UTF-8'))
+    layout.buildDirectory.convention(layout.dir(providers.provider {
+        new File(localData, "TWFfinalboss/${checkout}/build")
+    }))
+}
+
+group = 'dev.twf.finalboss'
+version = '1.0.0'
+base.archivesName = 'twffinalboss-1.20.1'
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+// Keep the standalone loot distribution buildable during parallel encounter work.
+def weaponsOnly = providers.gradleProperty('weaponsOnly').map { it.toBoolean() }
+        .getOrElse(!file('src/main/java/dev/twf/finalboss/boss/ApocalypseKnight.java').exists())
+if (!weaponsOnly) version = '1.32.0'
+if (weaponsOnly) {
+    sourceSets.main.java.exclude 'dev/twf/finalboss/boss/**'
+    sourceSets.test.java.exclude 'dev/twf/finalboss/boss/**'
+    sourceSets.main.resources.exclude 'assets/twffinalboss/boss/**', 'data/twffinalboss/boss/**'
+} else {
+    sourceSets.main.resources.srcDir 'src/boss/resources'
+    apply from: 'gradle/remix-materials.gradle'
+}
+def barrageCheck = !weaponsOnly && project.hasProperty('knightBarrageCheck')
+def targetsCheck = !weaponsOnly && project.hasProperty('knightTargetsCheck')
+def airCheck = !weaponsOnly && project.hasProperty('knightAirCheck')
+def paceCheck = !weaponsOnly && project.hasProperty('knightPaceCheck')
+def wardCheck = !weaponsOnly && project.hasProperty('knightWardCheck')
+def showCheck = wardCheck || paceCheck || airCheck || targetsCheck || barrageCheck || !weaponsOnly && project.hasProperty('knightShowCheck')
+def finaleCheck = !weaponsOnly && project.hasProperty('knightFinaleCheck')
+def cadenceCheck = !weaponsOnly && project.hasProperty('knightCadenceCheck')
+def flowCheck = cadenceCheck || finaleCheck || showCheck || !weaponsOnly && project.hasProperty('knightFlowCheck')
+def pilotCheck = !weaponsOnly && project.hasProperty('knightPilotCheck')
+def pilotDemo = !weaponsOnly && project.hasProperty('knightPilot')
+def rangeCheckEnabled = pilotCheck || flowCheck || !weaponsOnly && project.hasProperty('knightRangeCheck')
+def orbitCheck = flowCheck || rangeCheckEnabled && project.hasProperty('knightOrbitCheck')
+def demoEnabled = pilotCheck || !weaponsOnly && !rangeCheckEnabled && (pilotDemo || project.hasProperty('knightDemo'))
+def rangeClientEnabled = rangeCheckEnabled || demoEnabled || (!weaponsOnly && project.hasProperty('knightRange'))
+def rangeAudio = rangeClientEnabled && !rangeCheckEnabled && project.hasProperty('knightRangeAudio')
+def battleClientEnabled = rangeClientEnabled || (!weaponsOnly && project.hasProperty('knightBattle'))
+
+minecraft {
+    mappings channel: 'official', version: '1.20.1'
+    runs {
+        configureEach {
+            workingDirectory project.file("run-${name}")
+            property 'forge.logging.console.level', 'info'
+            mods {
+                twffinalboss { source sourceSets.main }
+            }
+        }
+        client {
+            if (project.hasProperty('twfRenderer')) property 'twffinalboss.renderer', project.property('twfRenderer')
+            if (battleClientEnabled) {
+                workingDirectory layout.buildDirectory.dir('knightBattle').get().asFile
+                property 'twffinalboss.knightBattle', 'true'
+                if (project.hasProperty('garrisonCheck')) property 'twffinalboss.garrisonCheck', 'true'
+                if (project.hasProperty('knightImpact')) property 'twffinalboss.knightImpact', 'true'
+                if (project.hasProperty('knightPanorama')) property 'twffinalboss.knightPanorama', 'true'
+                if (project.hasProperty('knightWorld')) property 'twffinalboss.knightWorld', 'true'
+                if (project.hasProperty('knightVerdict')) property 'twffinalboss.knightVerdict', 'true'
+                if (project.hasProperty('knightFlight')) property 'twffinalboss.knightFlight', 'true'
+                if (project.hasProperty('knightOther')) property 'twffinalboss.knightOther', 'true'
+                if (project.hasProperty('knightShowcase')) property 'twffinalboss.knightShowcase', 'true'
+                if (project.hasProperty('knightRecord')) property 'twffinalboss.knightRecord', 'true'
+                if (finaleCheck && project.hasProperty('knightRitualFilm')) property 'twffinalboss.ritualFilm', 'true'
+                // The staged guard portraits use a flat studio even when the server tests load real castles.
+                if (rangeClientEnabled || project.hasProperty('knightCastle') && !project.hasProperty('garrisonCheck'))
+                    property 'twffinalboss.knightCastle', 'true'
+                if (rangeClientEnabled) property 'twffinalboss.knightRange', 'true'
+                if (demoEnabled) property 'twffinalboss.knightDemo', 'true'
+                if (pilotCheck || pilotDemo) property 'twffinalboss.knightPilot', 'true'
+                if (demoEnabled && project.hasProperty('knightOrbit')) property 'twffinalboss.knightOrbit', 'true'
+                if (rangeAudio) property 'twffinalboss.knightRangeAudio', 'true'
+                if (targetsCheck || demoEnabled && project.hasProperty('knightTargets')) property 'twffinalboss.knightTargets', 'true'
+                if (barrageCheck || demoEnabled && project.hasProperty('knightBarrage')) property 'twffinalboss.knightBarrage', 'true'
+                if (showCheck || demoEnabled && project.hasProperty('knightShow')) property 'twffinalboss.knightShow', 'true'
+                if (wardCheck) property 'twffinalboss.knightWardCheck', 'true'
+                if (paceCheck || demoEnabled && project.hasProperty('knightPace')) property 'twffinalboss.knightPace', 'true'
+                if (airCheck || demoEnabled && project.hasProperty('knightAir')) property 'twffinalboss.knightAir', 'true'
+                if (finaleCheck && project.hasProperty('knightDodgeCheck')) property 'twffinalboss.knightDodgeCheck', 'true'
+                if (finaleCheck || demoEnabled && project.hasProperty('knightFinale')) property 'twffinalboss.knightFinale', 'true'
+                if (flowCheck) property 'twffinalboss.knightFlowCheck', 'true'
+                if (cadenceCheck) property 'twffinalboss.knightCadenceCheck', 'true'
+                if (orbitCheck) property 'twffinalboss.knightOrbitCheck', 'true'
+                if (rangeCheckEnabled) property 'twffinalboss.knightRangeCheck', 'true'
+                if (rangeCheckEnabled && project.hasProperty('castleArtCheck')) property 'twffinalboss.castleArtCheck', 'true'
+                args '--width', '1280', '--height', '768'
+                mods { twffinalboss { source sourceSets.test } }
+            }
+            if (!weaponsOnly && project.hasProperty('knightSmoke')) {
+                workingDirectory layout.buildDirectory.dir('knightSmoke').get().asFile
+                property 'twffinalboss.knightSmoke', 'true'
+                if (project.hasProperty('knightGpuCheck')) property 'twffinalboss.knightGpuCheck', 'true'
+                if (project.hasProperty('knightTurntable')) property 'twffinalboss.knightTurntable', 'true'
+                args '--width', '1536', '--height', '864'
+                mods { twffinalboss { source sourceSets.test } }
+            }
+            if (project.hasProperty('smokeClient')) {
+                workingDirectory layout.buildDirectory.dir('smokeClient').get().asFile
+                property 'twffinalboss.smokeClient', 'true'
+                args '--width', '854', '--height', '480'
+                mods { twffinalboss { source sourceSets.test } }
+            }
+        }
+        server { args '--nogui' }
+        gameTestServer {
+            workingDirectory layout.buildDirectory.dir(project.hasProperty('knightCastle') ? 'castleGameTestServer' : 'gameTestServer').get().asFile
+            if (project.hasProperty('knightCastle')) property 'twffinalboss.knightCastle', 'true'
+            // Persisted test mobs regain their AI on reload. Always test in a fresh world.
+            args '--world', "arena-${UUID.randomUUID()}"
+            property 'forge.enabledGameTestNamespaces', 'twffinalboss'
+            if (weaponsOnly) property 'twffinalboss.lootTests', 'true'
+            mods { twffinalboss { source sourceSets.test } }
+        }
+    }
+}
+
+repositories { mavenCentral() }
+dependencies { minecraft 'net.minecraftforge:forge:1.20.1-47.4.32' }
+// The release uses registry IDs. Opt in to an already mapped Twilight Forest jar for integration tests.
+if (!weaponsOnly && project.hasProperty('twilightDevJar')) {
+    dependencies { runtimeOnly files(project.property('twilightDevJar')) }
+}
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+if (project.hasProperty('allLootTests')) {
+    tasks.named('compileTestJava') {
+        source(fileTree('weapon-dev') { include '*/*GameTests.java' })
+    }
+}
+
+// Forge can return exit code 0 when startup failed before any tests ran.
+tasks.withType(JavaExec).configureEach {
+    // Keep development captures silent from process startup, including the loading screen.
+    // Restrict the null OpenAL output to test clients. Leave OS audio and normal instances alone.
+    if (name == 'runClient' && (battleClientEnabled || project.hasProperty('knightSmoke')
+            || project.hasProperty('smokeClient'))) {
+        if (rangeAudio) environment.remove('ALSOFT_DRIVERS')
+        else environment 'ALSOFT_DRIVERS', orbitCheck ? 'wave' : 'null'
+        doFirst {
+            def options = new File(project.minecraft.runs.client.workingDirectory, 'options.txt')
+            if (orbitCheck) {
+                options.parentFile.mkdirs()
+                def ini = new File(options.parentFile, 'orbit-alsoft.ini')
+                def wav = new File(options.parentFile, 'orbit-sound.wav')
+                ini.setText("[general]\nfrequency=48000\nchannels=stereo\nsample-type=int16\n[wave]\nfile=${wav.absolutePath.replace('\\','/')}\n", 'UTF-8')
+                environment 'ALSOFT_CONF', ini.absolutePath
+            }
+            if (rangeClientEnabled || !options.exists()) {
+                options.parentFile.mkdirs()
+                def lines = options.isFile() ? options.readLines('UTF-8') : []
+                lines.removeAll { it.startsWith('soundCategory_master:') || it.startsWith('soundCategory_music:') }
+                lines.addAll([orbitCheck ? 'soundCategory_master:0.65' : rangeAudio ? 'soundCategory_master:0.25' : 'soundCategory_master:0.0', 'soundCategory_music:0.0'])
+                if (rangeClientEnabled && !lines.any { it.startsWith('lang:') }) lines.add('lang:zh_cn')
+                options.setText(lines.join('\n') + '\n', 'UTF-8')
+            }
+        }
+    }
+    if (name == 'runGameTestServer') {
+        doFirst {
+                // GameTest starts at Y=-60. In a normal world underground gravel
+                // can fall into the arena. Only initialize a new test workspace.
+                // ForgeGradle applies JavaExec.workingDir only when it launches.
+                def settings = new File(project.minecraft.runs.gameTestServer.workingDirectory, 'server.properties')
+                if (!settings.exists()) {
+                    settings.parentFile.mkdirs()
+                    def structures = project.hasProperty('knightCastle')
+                    settings.setText("level-type=minecraft:flat\ngenerate-structures=${structures}\n" +
+                        'generator-settings={"layers":[{"block":"minecraft:bedrock","height":1},{"block":"minecraft:dirt","height":2},{"block":"minecraft:grass_block","height":1}],"biome":"minecraft:plains"}\n', 'UTF-8')
+                }
+        }
+        doLast {
+            def log = new File(project.minecraft.runs.gameTestServer.workingDirectory, 'logs/latest.log')
+            if (!log.isFile() || !(log.getText('UTF-8') =~ /All [1-9][0-9]* required tests passed/)) {
+                throw new GradleException("GameTest did not report a successful run. See ${log}")
+            }
+        }
+    }
+    if (name == 'runClient' && project.hasProperty('smokeClient')) {
+        doLast {
+            def log = new File(project.minecraft.runs.client.workingDirectory, 'logs/latest.log')
+            if (!log.isFile() || !log.getText('UTF-8').contains('Relic client smoke check passed for 6 items')) {
+                throw new GradleException("Client resource check did not complete. See ${log}")
+            }
+        }
+    }
+    if (name == 'runClient' && (project.hasProperty('knightSmoke') || battleClientEnabled)) {
+        doLast {
+            def log = new File(project.minecraft.runs.client.workingDirectory, 'logs/latest.log')
+            def marker = battleClientEnabled ? 'Knight battle smoke passed' : 'Knight client render completed'
+            if (project.hasProperty('garrisonCheck')) marker = 'Garrison client smoke passed'
+            if (rangeClientEnabled) marker = rangeCheckEnabled ? 'Knight range check passed' : 'Knight range ready for play'
+            if (!log.isFile() || !log.getText('UTF-8').contains(marker))
+                throw new GradleException("Client verification did not finish. See ${log}")
+        }
+    }
+}
+
+def weapons = [
+    lance: 'toll_lance', greatsword: 'hoof_greatsword', shield: 'mirror_buckler',
+    crossbow: 'storm_crossbow', staff: 'eclipse_staff', bell: 'four_riders_bell'
+]
+def titles = [zh_cn: '终钟遗兵', en_us: 'Relics of the Final Toll']
+def generatedLang = layout.buildDirectory.dir('generated/lootLang')
+def mergeLang = tasks.register('mergeWeaponLang') {
+    inputs.files(fileTree('weapon-dev') { include '*/zh_cn.json', '*/en_us.json' })
+    inputs.property('weaponsOnly', weaponsOnly)
+    if (!weaponsOnly) inputs.dir('boss-dev/garrison-lang')
+    inputs.properties(titles)
+    outputs.dir(generatedLang)
+    doLast {
+        titles.each { locale, title ->
+            def entries = ['itemGroup.twffinalboss.relics': title]
+            if (!weaponsOnly) entries.putAll(new JsonSlurper().parse(file("boss-dev/garrison-lang/${locale}.json"), 'UTF-8'))
+            weapons.each { folder, id ->
+                def src = file("weapon-dev/${folder}/${locale}.json")
+                def part = new JsonSlurper().parse(src, 'UTF-8')
+                if (!part["item.twffinalboss.${id}"]) throw new GradleException("Missing name for ${id} in ${src}")
+                part.each { key, value ->
+                    if (!(value instanceof String) || value.isBlank() || entries.put(key, value) != null)
+                        throw new GradleException("Invalid or duplicate translation ${key} in ${src}")
+                }
+            }
+            def dest = generatedLang.get().file("assets/twffinalboss/lang/${locale}.json").asFile
+            dest.parentFile.mkdirs()
+            dest.setText(JsonOutput.prettyPrint(JsonOutput.toJson(entries)) + '\n', 'UTF-8')
+        }
+    }
+}
+
+sourceSets.main.resources.srcDir(mergeLang)
+tasks.named('processResources') { inputs.property('weaponsOnly', weaponsOnly) }
+if (!weaponsOnly) {
+    tasks.named('processResources') {
+        filesMatching('META-INF/mods.toml') {
+            filter { line ->
+                if (line.startsWith('displayName=')) return 'displayName="天启骑士与终钟遗兵 | Apocalypse Knight"'
+                if (line.startsWith('description=')) return 'description="Eleven castle defenders, three seals, the Apocalypse Knight and six relics."'
+                return line
+            }
+        }
+    }
+}
+tasks.named('jar') {
+    if (!weaponsOnly) archiveClassifier.set('knight')
+    manifest.attributes('Implementation-Title': 'twffinalboss', 'Implementation-Version': project.version)
+    finalizedBy 'reobfJar'
+}
+
+if (weaponsOnly) {
+    apply from: 'gradle/verify-loot.gradle'
+} else {
+    tasks.register('releaseKnight', Copy) {
+        dependsOn 'build', 'reobfJar'
+        from tasks.named('jar').flatMap { it.archiveFile }
+        into layout.projectDirectory.dir('dist')
+    }
+}

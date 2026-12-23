@@ -1,0 +1,83 @@
+import groovy.json.JsonSlurper
+import java.util.zip.ZipFile
+import javax.imageio.ImageIO
+
+// Read back the actual shipping archive, including ForgeGradle's remapping.
+def archive = tasks.named('jar').flatMap { it.archiveFile }
+def verifyLoot = tasks.register('verifyLootJar') {
+    group = 'verification'
+    dependsOn 'reobfJar'
+    inputs.file(archive)
+    doLast {
+        def file = archive.get().asFile
+        new ZipFile(file).withCloseable { zip ->
+            def entries = zip.entries().toList().findAll { !it.directory }*.name
+            def required = { String path ->
+                def entry = zip.getEntry(path)
+                if (entry == null || entry.size <= 0) throw new GradleException("Missing or empty: ${path}")
+                entry
+            }
+            def read = { String path -> zip.getInputStream(required(path)).withCloseable { it.bytes } }
+            def json = { String path -> new JsonSlurper().parse(read(path), 'UTF-8') }
+            def assets = 'assets/twffinalboss'
+            def code = 'dev/twf/finalboss'
+            required('META-INF/mods.toml')
+            required('META-INF/MANIFEST.MF')
+            required("${code}/TwfFinalBoss.class")
+            required("${code}/RelicRewards.class")
+            assert json('pack.mcmeta').pack.pack_format == 15
+            assert entries.size() == entries.toSet().size()
+            assert !entries.any { it.startsWith("${code}/boss/") || it.endsWith('Tests.class') ||
+                    it.endsWith('arena.nbt') || it.endsWith('.java') }
+            def combat = new String(read("${code}/combat/WeaponCombat.class"), 'ISO-8859-1')
+            if (!(combat =~ /m_[0-9]+_/)) throw new GradleException('Unmapped development archive')
+
+            def zh = json("${assets}/lang/zh_cn.json")
+            def en = json("${assets}/lang/en_us.json")
+            assert zh.keySet() == en.keySet()
+            assert zh['itemGroup.twffinalboss.relics'] && en['itemGroup.twffinalboss.relics']
+            zh.each { key, value ->
+                def params = { String text -> text.findAll(/%(?:[0-9]+[$])?s/).sort() }
+                if (params(value) != params(en[key])) throw new GradleException("Parameter mismatch for ${key}")
+            }
+            def items = [
+                toll_lance: 'lance/TollLanceItem', hoof_greatsword: 'greatsword/HoofGreatswordItem',
+                mirror_buckler: 'shield/MirrorBucklerItem', storm_crossbow: 'crossbow/StormCrossbowItem',
+                eclipse_staff: 'staff/EclipseStaffItem', four_riders_bell: 'bell/FourRidersBellItem'
+            ]
+            items.each { id, type ->
+                required("${code}/weapon/${type}.class")
+                required("${assets}/models/item/${id}.json")
+                required("${assets}/textures/item/${id}.png")
+                assert zh["item.twffinalboss.${id}"] && en["item.twffinalboss.${id}"]
+            }
+            def models = entries.findAll { it.startsWith("${assets}/models/") && it.endsWith('.json') }
+            def textures = entries.findAll { it.startsWith("${assets}/textures/") && it.endsWith('.png') }
+            models.each { path ->
+                def model = json(path)
+                def check = { String ref, String dir, String ext ->
+                    if (ref?.startsWith('twffinalboss:'))
+                        required("${assets}/${dir}/${ref.split(':')[1]}.${ext}")
+                }
+                check(model.parent, 'models', 'json')
+                model.overrides?.each { check(it.model, 'models', 'json') }
+                model.textures?.values()?.each { check(it, 'textures', 'png') }
+            }
+            textures.each { path ->
+                def img = ImageIO.read(new ByteArrayInputStream(read(path)))
+                if (img == null || img.width < 1 || img.height < 1)
+                    throw new GradleException("Unreadable texture: ${path}")
+            }
+            logger.lifecycle("Verified ${file.name} | 6 items, ${models.size()} models, ${textures.size()} PNGs, ${zh.size()} keys per language")
+        }
+    }
+}
+
+tasks.named('check') { dependsOn verifyLoot }
+tasks.register('releaseLoot', Copy) {
+    group = 'build'
+    description = 'Test, verify and copy the standalone weapons jar to dist.'
+    dependsOn 'build', 'runGameTestServer', verifyLoot
+    from archive
+    into layout.projectDirectory.dir('dist')
+}

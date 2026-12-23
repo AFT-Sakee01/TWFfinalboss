@@ -1,0 +1,22 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:translucent",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "minecraft:block/yellow_stained_glass",
+    "field": "minecraft:block/yellow_stained_glass"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 7], "to": [16, 16, 9], "shade": false,
+      "faces": {
+        "north": { "texture": "#field", "neoforge_data": { "block_light": 15 } },
+        "south": { "texture": "#field", "neoforge_data": { "block_light": 15 } },
+        "up":    { "texture": "#field", "cullface": "up" },
+        "down":  { "texture": "#field", "cullface": "down" },
+        "east":  { "texture": "#field", "cullface": "east" },
+        "west":  { "texture": "#field", "cullface": "west" }
+      }
+    }
+  ]
+}

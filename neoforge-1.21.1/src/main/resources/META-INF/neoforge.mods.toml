@@ -1,0 +1,33 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="twffinalboss"
+version="1.32.0"
+displayName="天启骑士与终钟遗兵 | Apocalypse Knight"
+description="Eleven castle defenders, three seals, the Apocalypse Knight and six relics."
+
+[[dependencies.twffinalboss]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.265,21.2)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.twffinalboss]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.twffinalboss]]
+modId="rtx_remix_renderer"
+type="optional"
+versionRange="[0,)"
+ordering="AFTER"
+side="CLIENT"
+
+[[mixins]]
+config="twffinalboss.client.mixins.json"

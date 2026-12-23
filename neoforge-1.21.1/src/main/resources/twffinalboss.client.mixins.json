@@ -1,0 +1,8 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "dev.twf.finalboss.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [ "GazeboTextMixin" ],
+  "injectors": { "defaultRequire": 0 }
+}

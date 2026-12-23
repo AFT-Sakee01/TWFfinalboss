@@ -1,0 +1,10 @@
+{
+  "item.twffinalboss.eclipse_staff": "Eclipse Staff",
+  "item.twffinalboss.eclipse_staff.petals": "Convergence · 12 curling stars hit foes missed by the beams for 4 each, up to 16 total.",
+  "item.twffinalboss.eclipse_staff.spark": "Attack · Starfire deals 12 to the first foe within 16 blocks every 0.8s",
+  "item.twffinalboss.eclipse_staff.moon": "Use · Set a moon over visible ground within 12 blocks for 4s",
+  "item.twffinalboss.eclipse_staff.focus": "Use again · Aim at a foe or the ground. Closed crescents mean both beams can reach.",
+  "item.twffinalboss.eclipse_staff.cooldown": "Beams pierce up to 16 blocks for 14 each, 28 together. Cooldown 8s on fire, 1s on expiry.",
+  "item.twffinalboss.eclipse_staff.no_ground": "Aim at visible ground with space above it within 12 blocks",
+  "item.twffinalboss.eclipse_staff.no_focus": "Aim at a foe or the ground within 16 blocks"
+}

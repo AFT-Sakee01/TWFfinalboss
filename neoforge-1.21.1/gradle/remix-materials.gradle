@@ -1,0 +1,44 @@
+import groovy.json.JsonSlurper
+import java.awt.image.BufferedImage
+import javax.imageio.ImageIO
+
+// LabPBR specular data: R smoothness, G reflectance, B no scattering, A 255 disables emission.
+// Procedural faces carry colour in their vertices. White albedo preserves it.
+def root = layout.buildDirectory.dir('generated/remixMaterials')
+def rig = file('src/boss/resources/assets/twffinalboss/models/entity/garrison.json')
+def materials = tasks.register('remixMaterials') {
+    inputs.file(rig)
+    outputs.dir(root)
+    doLast {
+        def dir = root.get().dir('assets/twffinalboss/textures/entity').asFile
+        new File(dir, 'remix').mkdirs()
+        def constant = { String name, int data ->
+            def image = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB)
+            int[] row = new int[16]
+            Arrays.fill(row, data)
+            for (int y=0; y<16; y++) image.setRGB(0, y, 16, 1, row, 0, 16)
+            ImageIO.write(image, 'png', new File(dir, "remix/${name}.png"))
+        }
+        // The bolt and ward layers are already emitted by the entity emissive program.
+        [knight: 0x781000, sigil: 0x9A1000, target: 0x200A00, bolt: 0x500A00, ward: 0x500A00].each { key, spec ->
+            constant(key, -1)
+            constant(key + '_s', (255 << 24) | spec)
+        }
+        // Match the signed, one-based tile numbers used by GarrisonModels.bake.
+        def atlas = new BufferedImage(256, 256, BufferedImage.TYPE_INT_ARGB)
+        def lit = [] as Set
+        new JsonSlurper().parse(rig).values().each { parts ->
+            parts.values().each { boxes ->
+                boxes.each { box -> if (box[9] < 0) lit.add(-box[9]-1) }
+            }
+        }
+        for (int tile=0; tile<256; tile++) {
+            int data = ((lit.contains(tile) ? 18 : 255) << 24) | 0x560A00
+            int[] pixels = new int[256]
+            Arrays.fill(pixels, data)
+            atlas.setRGB((tile%16)*16, (tile>>4)*16, 16, 16, pixels, 0, 16)
+        }
+        ImageIO.write(atlas, 'png', new File(dir, 'garrison_s.png'))
+    }
+}
+sourceSets.main.resources.srcDir(materials)

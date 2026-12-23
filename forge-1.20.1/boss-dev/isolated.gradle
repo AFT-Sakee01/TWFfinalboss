@@ -1,0 +1,33 @@
+// Separate disposable outputs allow concurrent work on the standalone relics.
+beforeProject { p ->
+    def root = new File(System.getenv('LOCALAPPDATA') ?: System.getProperty('java.io.tmpdir'), 'TWFfinalboss')
+    def vulkan = p.gradle.startParameter.projectProperties.containsKey('knightVulkan')
+    def build = new File(root, vulkan ? 'knight-1.30.0-vulkan/build' : 'knight-1.30.0/build')
+    p.layout.buildDirectory.set(build)
+    if (!vulkan) return
+    // The Vulkan demo uses its own mods directory, Forge config and native search path.
+    p.tasks.withType(JavaExec).configureEach {
+        if (name != 'runClient') return
+        def plugin = System.getenv('VULKAN_DEV_JAR') ? new File(System.getenv('VULKAN_DEV_JAR')) :
+                new File(root, 'vulkan-dev/VulkanMod-0.8_mapped_official_1.20.1.jar')
+        def natives = System.getenv('VULKAN_NATIVES') ? new File(System.getenv('VULKAN_NATIVES')) :
+                new File(root, 'vulkan-dev/' + System.getProperty('os.arch'))
+        systemProperty 'mixin.env.remapRefMap', 'true'
+        systemProperty 'mixin.env.refMapRemappingFile', new File(build, 'createSrgToMcp/output.srg').absolutePath
+        if (natives.isDirectory()) systemProperty 'org.lwjgl.librarypath', natives.absolutePath
+        doFirst {
+            if (!plugin.isFile()) throw new GradleException('Set VULKAN_DEV_JAR to the mapped VulkanMod Forge development jar.')
+            def game = new File(p.minecraft.runs.client.workingDirectory)
+            p.copy {
+                from plugin
+                into new File(game, 'mods')
+                rename { 'VulkanMod-dev.jar' }
+            }
+            def fml = new File(game, 'config/fml.toml')
+            if (!fml.exists()) {
+                fml.parentFile.mkdirs()
+                fml.setText('earlyWindowControl = false\n', 'UTF-8')
+            }
+        }
+    }
+}

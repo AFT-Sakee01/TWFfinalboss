@@ -1,0 +1,11 @@
+{
+  "item.twffinalboss.storm_crossbow": "Stormbinder Heavy Crossbow",
+  "item.twffinalboss.storm_crossbow.loaded": "Three-Pin Cage  ·  Amethyst bolts %s / 3",
+  "item.twffinalboss.storm_crossbow.load": "Hold Use for 1.2s to load three arrows. Sneak to top up.",
+  "item.twffinalboss.storm_crossbow.pins": "Tap to shoot for 12 damage. Set all pins within 6s of the first.",
+  "item.twffinalboss.storm_crossbow.shock": "After 1s the cage deals 16 damage on the edges or 24 inside.",
+  "item.twffinalboss.storm_crossbow.feathers": "Crossfire hits up to 4 foes missed by the shock for 6 each.",
+  "item.twffinalboss.storm_crossbow.strike": "You or a teammate can strike a glowing pin to discharge early.",
+  "item.twffinalboss.storm_crossbow.missing": "Loading requires %s regular arrow(s)",
+  "item.twffinalboss.storm_crossbow.timeout": "Time is up. Unfired bolts stay loaded."
+}

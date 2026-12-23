@@ -1,0 +1,43 @@
+Apocalypse Knight 1.32.0 / Forge 47.4.32 / Minecraft Java 1.20.1 / Java 17
+GPU rendering, both shader sets and staff tracing verified.
+Portable rendering classes and Remix material resources verified.
+Minecraft 1.20.1 / twffinalboss 1.32.0 / twffinalboss-1.20.1-1.32.0-knight.jar
+620 entries, 55 JSON files. 11 rigs, 1654 cubes, 11 loot tables, 6 trophies, 3 advancements and 1 crown verified.
+SHA-256 087628D78993312164ADB3C6E67D91BF1BFE493DE5E0A7F06DC67440284D9D47
+[02:25:53] [Server thread/INFO] [minecraft/GameTestServer]: All 256 required tests passed :)
+BUILD SUCCESSFUL in 41s
+
+Apocalypse Knight 1.32.0 / NeoForge 21.1.265 / Minecraft Java 1.21.1 / Java 21
+Twilight Forest 4.8.3345, official RTX Remix Java component aca09af (NeoForge, 0.2.0 development build).
+Windows ARM64, Adreno X2-90. No NVIDIA native SDK or path tracing. All images are rasterized.
+GPU rendering, both shader sets and staff tracing verified.
+Portable rendering classes and Remix material resources verified.
+NeoForge metadata, client mixin, access transformer and 21 relic/trophy material maps verified.
+Minecraft 1.21.1 / twffinalboss 1.32.0 / twffinalboss-1.21.1-neoforge-1.32.0.jar
+642 entries, 56 JSON files. 11 rigs, 1654 cubes, 11 loot tables, 6 trophies, 3 advancements and 1 crown verified.
+SHA-256 556B79DFEEE123ABC8A5934999861C2C20013D0254B4EE602D1CC252FF256AFC
+
+Server integration with Twilight Forest
+[02:46:03] [Server thread/INFO] [de.tw.fi.bo.GarrisonVisitTests/]: Garrison live visit passed at BlockPos{x=4367, y=124, z=-481}: progression, mobSpawning, automatic spawn, AI lock, first cast, permanent kill
+[02:46:13] [Server thread/INFO] [de.tw.fi.bo.GarrisonCastleChecks/]: Garrison castle suspension passed for 70 inhabitants
+[02:46:14] [Server thread/INFO] [de.tw.fi.bo.CastleGameTests/]: Castle victory and shared chest passed after 5326 ticks, 61 hits, 3 co-op rounds and 2 interrupts
+[02:46:26] [Server thread/INFO] [minecraft/GameTestServer]: All 256 required tests passed :)
+
+Client checks
+[02:48:20] [Render thread/INFO] [de.tw.fi.ClientSmoke/]: Relic client smoke check passed for 6 items
+[02:46:08] [Render thread/INFO] [de.tw.fi.bo.GpuEffectsCheck/]: Knight GPU check light normalized RGB error 0.00835733549892642
+[02:46:08] [Render thread/INFO] [de.tw.fi.bo.GpuEffectsCheck/]: Knight GPU check salvo normalized RGB error 7.801099198551766E-4
+[02:38:21] [Render thread/WARN] [de.tw.fi.cl.RenderCompat/]: RTX Remix runtime unavailable. Restored vanilla terrain for this session.
+[02:38:23] [Render thread/INFO] [de.tw.fi.bo.RemixMeshCheck/]: Official RTX Remix vertex provider captured all six materials and overflow pages, flying knight 26808 vertices across 8 layers
+[02:39:22] [Render thread/WARN] [de.tw.fi.cl.RenderCompat/]: RTX Remix runtime unavailable. Restored vanilla terrain for this session.
+[02:39:40] [Render thread/INFO] [de.tw.fi.cl.RenderCompat/]: TWF attached to official RTX Remix world rendering state
+[02:39:43] [Render thread/INFO] [de.tw.fi.bo.KnightRangeDemo/]: Knight range crossbow registered 1 hit(s), 12.0 damage, 12.0 DPS
+[02:39:55] [Render thread/INFO] [de.tw.fi.bo.KnightRangeDemo/]: Knight range volley registered 1 hit(s), 20.0 damage
+[02:40:00] [Render thread/INFO] [de.tw.fi.bo.KnightRangeDemo/]: Knight range check passed, free exit at (-506.5, 162.0, -470.5)
+[02:40:02] [Render thread/INFO] [de.tw.fi.bo.KnightBattleSmoke/]: Knight battle smoke passed
+警告: Remix runtime unavailable. Restored vanilla terrain for this session.
+[02:47:59] [Render thread/INFO] [de.tw.fi.bo.ChunkBoundaryCheck/]: ChestRecovery verified both culled halves, no duplicate or single chest at BlockPos{x=16, y=-60, z=-11}
+[02:48:01] [Render thread/INFO] [de.tw.fi.bo.ChunkBoundaryCheck/]: ChestRecovery verified both culled halves, no duplicate or single chest at BlockPos{x=16, y=-60, z=-11}
+[02:48:01] [Render thread/INFO] [de.tw.fi.cl.RenderCompat/]: TWF attached to official RTX Remix world rendering state
+[02:48:01] [Render thread/INFO] [de.tw.fi.bo.ChunkBoundaryCheck/]: Chunk boundary check passed at X=16 with both chest views and storm bolt hit for 12
+[02:48:02] [Render thread/INFO] [de.tw.fi.bo.KnightBattleSmoke/]: Knight battle smoke passed

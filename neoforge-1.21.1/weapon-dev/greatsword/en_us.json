@@ -1,0 +1,14 @@
+{
+  "item.twffinalboss.hoof_greatsword": "Hoofbeat Greatsword",
+  "item.twffinalboss.hoof_greatsword.skill": "Retracing Charge · 10s cooldown",
+  "item.twffinalboss.hoof_greatsword.record": "Use to record 3s of travel, up to 14 blocks. Use again to finish early.",
+  "item.twffinalboss.hoof_greatsword.marks": "Every 4 blocks lights a hoofprint for 16 / 22 / 28 damage.",
+  "item.twffinalboss.hoof_greatsword.return": "After 0.5s a rider retraces the path, hitting each foe within 1 block once.",
+  "item.twffinalboss.hoof_greatsword.fork": "Each mark splits into two low blades. Foes off the path take 6 damage once.",
+  "item.twffinalboss.hoof_greatsword.flavor": "The horse is dead. It still remembers the way home.",
+  "item.twffinalboss.hoof_greatsword.progress": "Retracing Charge  ·  %1$s / 3 hoofprints  ·  %2$s blocks",
+  "item.twffinalboss.hoof_greatsword.sealed": "Sheathed  ·  %1$s / 3 hoofprints  ·  %2$s damage",
+  "item.twffinalboss.hoof_greatsword.short": "Fewer than 4 blocks recorded. Try again in 1s.",
+  "item.twffinalboss.hoof_greatsword.ground": "Stand on solid ground to start a trail.",
+  "item.twffinalboss.hoof_greatsword.interrupted": "Trail broken. Try again in 1s."
+}

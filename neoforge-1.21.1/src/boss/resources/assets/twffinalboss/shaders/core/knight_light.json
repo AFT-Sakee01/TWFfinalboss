@@ -1,0 +1,13 @@
+{
+  "vertex": "twffinalboss:knight_light",
+  "fragment": "twffinalboss:knight_light",
+  "attributes": ["Start","End","EdgeA","EdgeB"],
+  "samplers": [],
+  "uniforms": [
+    {"name":"Transform","type":"matrix4x4","count":16,"values":[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]},
+    {"name":"Left","type":"float","count":3,"values":[0,0,0]},
+    {"name":"Up","type":"float","count":3,"values":[0,0,0]},
+    {"name":"Look","type":"float","count":3,"values":[0,0,0]},
+    {"name":"Glow","type":"float","count":2,"values":[0,0]}
+  ]
+}

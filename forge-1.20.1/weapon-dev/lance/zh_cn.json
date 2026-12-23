@@ -1,0 +1,7 @@
+{
+  "item.twffinalboss.toll_lance": "终钟骑枪",
+  "item.twffinalboss.toll_lance.mark": "留钟 · 右键在脚下留印，2 秒后落枪，冷却 8 秒",
+  "item.twffinalboss.toll_lance.impact": "半径 1 格内造成 32 点伤害，外围至 2.5 格造成 16 点",
+  "item.twffinalboss.toll_lance.pin": "最后半秒满蓄刺中圈内普通怪，可将其钉至钟响",
+  "item.twffinalboss.toll_lance.wave": "落枪后十字光波推进 7.5 格，另击至多 6 个目标，各 8 点"
+}

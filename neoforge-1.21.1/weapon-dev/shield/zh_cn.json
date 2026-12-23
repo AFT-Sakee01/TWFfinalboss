@@ -1,0 +1,9 @@
+{
+  "item.twffinalboss.mirror_buckler": "镜返刃盾",
+  "item.twffinalboss.mirror_buckler.throw": "回手 · 右键格挡，潜行＋右键掷出 10 格",
+  "item.twffinalboss.mirror_buckler.path": "去程 12 点，回程 18 点。横移可改变回程。",
+  "item.twffinalboss.mirror_buckler.catch": "白十字亮起时，松开潜行再按格挡，冷却从 6 秒减至 3 秒。",
+  "item.twffinalboss.mirror_buckler.cooldown": "回手还需 %s 秒",
+  "item.twffinalboss.mirror_buckler.fan": "完美接盾射出五道镜光月刃，最多命中 4 个敌人，各 6 点。",
+  "item.twffinalboss.mirror_buckler.perfect": "✦ 完美接盾  ·  镜光月刃  −3 秒"
+}

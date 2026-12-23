@@ -1,0 +1,11 @@
+{
+  "item.twffinalboss.storm_crossbow": "缚雷重弩",
+  "item.twffinalboss.storm_crossbow.loaded": "三钉成牢  ·  紫晶箭 %s / 3",
+  "item.twffinalboss.storm_crossbow.load": "按住右键 1.2 秒装入三支普通箭，潜行可补装。",
+  "item.twffinalboss.storm_crossbow.pins": "点按逐发射击，直击 12 点。首钉落地后 6 秒内布阵。",
+  "item.twffinalboss.storm_crossbow.shock": "合围 1 秒后放电，边线 16 点，内部 24 点。",
+  "item.twffinalboss.storm_crossbow.feathers": "放电后羽矢交射，补击漏网之敌。最多 4 个目标，各 6 点。",
+  "item.twffinalboss.storm_crossbow.strike": "你或队友近战敲击发亮的钉尾可立即放电。",
+  "item.twffinalboss.storm_crossbow.missing": "装填需要 %s 支普通箭",
+  "item.twffinalboss.storm_crossbow.timeout": "布阵时间已到，剩余箭矢仍在弩中"
+}

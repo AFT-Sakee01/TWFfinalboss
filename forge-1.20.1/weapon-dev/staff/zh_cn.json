@@ -1,0 +1,10 @@
+{
+  "item.twffinalboss.eclipse_staff": "双蚀权杖",
+  "item.twffinalboss.eclipse_staff.petals": "双束交会 · 12 枚星弹反向回旋。只击中光束漏过的敌人，每只 4 点，共至多 16 点",
+  "item.twffinalboss.eclipse_staff.spark": "左键 · 星火　16 格内首个敌人受 12 点伤害，间隔 0.8 秒",
+  "item.twffinalboss.eclipse_staff.moon": "右键 · 放月　在 12 格内可见的地面上方留月 4 秒",
+  "item.twffinalboss.eclipse_staff.focus": "再按右键 · 日月交锋　瞄准敌人或地面，双牙合拢时两束均可抵达",
+  "item.twffinalboss.eclipse_staff.cooldown": "光束各穿行 16 格，单束 14 点，双束 28 点。发射后冷却 8 秒，超时仅 1 秒",
+  "item.twffinalboss.eclipse_staff.no_ground": "请瞄准 12 格内可见且上方有空间的地面",
+  "item.twffinalboss.eclipse_staff.no_focus": "请瞄准 16 格内的敌人或地面"
+}

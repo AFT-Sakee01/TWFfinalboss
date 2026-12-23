@@ -1,0 +1,62 @@
+import java.awt.image.BufferedImage
+import javax.imageio.ImageIO
+
+// RTX Remix reads LabPBR sidecars from the sprite's original resource path.
+// Use palette membership here so each model override tracks its own moving lights.
+def textures = 'assets/twffinalboss/textures/item'
+def atlases = ['main', 'boss'].collect { file("src/${it}/resources/${textures}") }
+def output = layout.buildDirectory.dir('generated/relicMaterials')
+def relicMaterials = tasks.register('relicMaterials') {
+    inputs.files(atlases).withPathSensitivity(PathSensitivity.RELATIVE)
+    outputs.dir(output)
+    doLast {
+        def dir = output.get().dir(textures).asFile
+        // Gold, brass, forged edges and steel. Other dark pixels stay matte.
+        def metal = [
+                0xffbb44, 0xaf572e, 0xffdf78, 0xe78c35, 0xfff7c6,
+                0xca773e, 0xe79a50, 0xfdb95e, 0xffda80, 0xaf5b34, 0xffeda7, 0xfff8d1,
+                0xc77a44, 0x93503a, 0xf0ab53, 0xffd97d, 0xd9cbe3, 0xfffef1, 0xffebda, 0xfff1b7,
+                0xffbe62, 0xb35d32, 0xfff8f9, 0xe28b43, 0xe4e3ff, 0xfff6cf, 0xffe39a,
+                0xe2974e, 0xa85b3b, 0xfff1bd, 0xffce77,
+                0xf3993c, 0xfff8db, 0xc96d32, 0xffc863, 0xfff9dc, 0x964428, 0xffbd52, 0xffe698, 0xe99848,
+                0xeca252, 0xc27b32, 0xffdc82, 0xb8a9db, 0xc36636, 0xffad47
+        ] as Set
+        def crystal = [
+                0xcbceff, 0xac8bff, 0x9aaafa, 0xb05afe, 0xd87bff, 0x5b6ff2, 0x8963e8,
+                0x93d9ff, 0x62acf9, 0xd47aff, 0x942df5, 0x5e6bfc, 0xb9bafd,
+                0x90efff, 0x91e64c, 0xff8bc8, 0xffaffe, 0x27d4fc, 0xfe5823
+        ] as Set
+        def core = [
+                0xffffff, 0xeefaff, 0xefafff, 0xffddff, 0xaec5ff, 0xfff050,
+                0xe4ffff, 0xbbf8ff, 0xf0d3ff, 0xeeffff, 0xecff9e, 0xfff3f6, 0xfff9ff, 0xddffff, 0xfff8ad
+        ] as Set
+        atlases.each { base ->
+            fileTree(base) {
+                include '**/*.png'
+                exclude '**/*_s.png', '**/*_n.png', '**/*_sss.png'
+            }.each { source ->
+                def relative = base.toPath().relativize(source.toPath()).toString()
+                def target = new File(dir, relative.substring(0, relative.length() - 4) + '_s.png')
+                def image = ImageIO.read(source)
+                def spec = new BufferedImage(image.width, image.height, BufferedImage.TYPE_INT_ARGB)
+                for (int y = 0; y < image.height; y++) {
+                    for (int x = 0; x < image.width; x++) {
+                        int pixel = image.getRGB(x, y)
+                        int rgb = pixel & 0xffffff
+                        // A=255 is unlit. Keep emissive accents subtle at Remix's 100x entity intensity.
+                        int data = (255 << 24) | 0x380a00
+                        if ((pixel >>> 24) != 0) {
+                            if (core.contains(rgb)) data = 0x089a1200
+                            else if (crystal.contains(rgb)) data = 0x03901200
+                            else if (metal.contains(rgb)) data = (255 << 24) | 0x85ea00
+                        }
+                        spec.setRGB(x, y, data)
+                    }
+                }
+                target.parentFile.mkdirs()
+                ImageIO.write(spec, 'png', target)
+            }
+        }
+    }
+}
+sourceSets.main.resources.srcDir(relicMaterials)

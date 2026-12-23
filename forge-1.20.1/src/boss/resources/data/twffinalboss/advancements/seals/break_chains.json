@@ -1,0 +1,23 @@
+{
+  "parent": "minecraft:adventure/root",
+  "display": {
+    "icon": {
+      "item": "twffinalboss:shackle_heart"
+    },
+    "title": {
+      "translate": "advancements.twffinalboss.break_chains"
+    },
+    "description": {
+      "translate": "advancements.twffinalboss.break_chains.desc"
+    },
+    "frame": "task",
+    "hidden": false,
+    "announce_to_chat": true,
+    "show_toast": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "parent": "minecraft:item/crossbow",
+  "textures": {
+    "layer0": "twffinalboss:item/storm_crossbow"
+  },
+  "overrides": [
+    { "predicate": { "twffinalboss:storm_bolts": 0.33 }, "model": "twffinalboss:item/storm_crossbow_1" },
+    { "predicate": { "twffinalboss:storm_bolts": 0.66 }, "model": "twffinalboss:item/storm_crossbow_2" },
+    { "predicate": { "twffinalboss:storm_bolts": 1.00 }, "model": "twffinalboss:item/storm_crossbow_3" }
+  ]
+}

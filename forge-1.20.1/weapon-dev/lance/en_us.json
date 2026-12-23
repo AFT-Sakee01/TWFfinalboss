@@ -1,0 +1,7 @@
+{
+  "item.twffinalboss.toll_lance": "Toll Lance",
+  "item.twffinalboss.toll_lance.mark": "Last Toll · Use to mark your feet. Strike in 2s. Cooldown 8s.",
+  "item.twffinalboss.toll_lance.impact": "Deals 32 damage within 1 block, or 16 out to 2.5 blocks.",
+  "item.twffinalboss.toll_lance.pin": "In the last 0.5s, a full thrust pins a non-boss foe in the ring.",
+  "item.twffinalboss.toll_lance.wave": "Four waves travel 7.5 blocks, hitting up to 6 other foes for 8 each."
+}

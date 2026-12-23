@@ -1,0 +1,12 @@
+.gradle/
+build/
+dist/
+run/
+run-*/
+logs/
+saves/
+*.log
+*.hprof
+crash-reports/
+.idea/
+*.iml

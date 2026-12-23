@@ -1,0 +1,140 @@
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.148'
+}
+group = 'dev.twf.finalboss'
+version = '1.32.0'
+base.archivesName = 'twffinalboss-1.21.1-neoforge'
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+if (System.getenv('LOCALAPPDATA') && System.getenv('OneDrive') &&
+        projectDir.toPath().startsWith(file(System.getenv('OneDrive')).toPath())) {
+    def hash = project.hasProperty("serverBuild") ? "server" : UUID.nameUUIDFromBytes(projectDir.absolutePath.getBytes('UTF-8'))
+    layout.buildDirectory.set(new File(System.getenv('LOCALAPPDATA'), 'TWFfinalboss/neo121/' + hash + '/build'))
+}
+neoForge {
+    version = '21.1.265'
+    runs {
+        client {
+            client()
+            ['knightSmoke','smokeClient','knightBattle','knightRange','knightCastle',
+             'knightGpuCheck','knightRangeCheck','remixOverlay','remixProviderCheck','chunkBoundaryCheck','knightDemo','knightPilot','knightFinale'].each { flag ->
+                if (project.hasProperty(flag)) systemProperty 'twffinalboss.' + flag, 'true'
+            }
+            if (project.hasProperty('twfRenderer')) systemProperty 'twffinalboss.renderer', project.property('twfRenderer')
+            if (project.hasProperty('knightSmoke') || project.hasProperty('smokeClient') || project.hasProperty('knightBattle')) {
+                environment 'ALSOFT_DRIVERS', 'null'
+            }
+        }
+        gameTestServer {
+            type = 'gameTestServer'
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'twffinalboss'
+            if (project.hasProperty('knightCastle')) systemProperty 'twffinalboss.knightCastle', 'true'
+            if (project.hasProperty('knightCastle')) programArguments.addAll '--mixin.config', 'twffinalboss.gametest.mixins.json'
+            programArguments.addAll '--world', 'arena-' + UUID.randomUUID()
+        }
+        configureEach {
+            gameDirectory = layout.buildDirectory.dir('run-' + name + (project.findProperty('instance') ?: ''))
+            logLevel = org.slf4j.event.Level.INFO
+        }
+    }
+    mods {
+        twffinalboss {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.test
+        }
+    }
+}
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs += ['-Xmaxerrs', '3000']
+}
+sourceSets.main.resources.srcDir 'src/boss/resources'
+apply from: 'gradle/remix-materials.gradle'
+apply from: 'gradle/relic-materials.gradle'
+
+def weapons = [
+    lance: 'toll_lance', greatsword: 'hoof_greatsword', shield: 'mirror_buckler',
+    crossbow: 'storm_crossbow', staff: 'eclipse_staff', bell: 'four_riders_bell'
+]
+def titles = [zh_cn: '终钟遗兵', en_us: 'Relics of the Final Toll']
+def generatedLang = layout.buildDirectory.dir('generated/lootLang')
+def mergeLang = tasks.register('mergeWeaponLang') {
+    inputs.files(fileTree('weapon-dev') { include '*/zh_cn.json', '*/en_us.json' })
+
+    inputs.dir('boss-dev/garrison-lang')
+    inputs.properties(titles)
+    outputs.dir(generatedLang)
+    doLast {
+        titles.each { locale, title ->
+            def entries = ['itemGroup.twffinalboss.relics': title]
+            entries.putAll(new JsonSlurper().parse(file("boss-dev/garrison-lang/${locale}.json"), 'UTF-8'))
+            weapons.each { folder, id ->
+                def src = file("weapon-dev/${folder}/${locale}.json")
+                def part = new JsonSlurper().parse(src, 'UTF-8')
+                if (!part["item.twffinalboss.${id}"]) throw new GradleException("Missing name for ${id} in ${src}")
+                part.each { key, value ->
+                    if (!(value instanceof String) || value.isBlank() || entries.put(key, value) != null)
+                        throw new GradleException("Invalid or duplicate translation ${key} in ${src}")
+                }
+            }
+            def dest = generatedLang.get().file("assets/twffinalboss/lang/${locale}.json").asFile
+            dest.parentFile.mkdirs()
+            dest.setText(JsonOutput.prettyPrint(JsonOutput.toJson(entries)) + '\n', 'UTF-8')
+        }
+    }
+}
+
+sourceSets.main.resources.srcDir(mergeLang)
+
+tasks.named('jar') {
+    manifest.attributes('Implementation-Title': 'twffinalboss', 'Implementation-Version': project.version)
+}
+
+tasks.named('compileTestJava') { source file('weapon-dev/bell/BellGameTests.java') }
+tasks.withType(JavaExec).configureEach {
+    if (name == 'runClient' && (project.hasProperty('knightSmoke') ||
+            project.hasProperty('smokeClient') || project.hasProperty('knightRangeCheck') ||
+            project.hasProperty('chunkBoundaryCheck'))) {
+        doLast {
+            def runDir = 'run-client' + (project.findProperty('instance') ?: '')
+            def log = layout.buildDirectory.file(runDir + '/logs/latest.log').get().asFile
+            def output = log.exists() ? log.getText('UTF-8') : ''
+            def checks = [knightSmoke: 'Knight client render completed',
+                    smokeClient: 'Relic client smoke check passed for 6 items',
+                    knightRangeCheck: 'Knight range check passed',
+                    chunkBoundaryCheck: 'Chunk boundary check passed',
+                    remixProviderCheck: 'Official RTX Remix vertex provider captured all six materials']
+            checks.each { key, marker ->
+                if (key == 'remixProviderCheck' && !project.hasProperty('knightSmoke')) return
+                if (project.hasProperty(key) && !output.contains(marker))
+                    throw new GradleException("Client did not complete " + key + ". See " + log)
+            }
+        }
+    }
+    if (name == 'runGameTestServer') {
+        doLast {
+            def log = layout.buildDirectory.file('run-gameTestServer/logs/latest.log').get().asFile
+            if (!log.exists() || !(log.getText('UTF-8') =~ /All [1-9][0-9]* required tests passed/))
+                throw new GradleException("GameTest did not report success. See " + log)
+        }
+        doFirst {
+            def base = layout.buildDirectory.dir('run-gameTestServer').get().asFile
+            base.mkdirs()
+            def settings = new File(base, 'server.properties')
+            if (!settings.exists()) settings.setText('level-type=minecraft:flat\ngenerate-structures=false\n' +
+                    'generator-settings={"layers":[{"block":"minecraft:bedrock","height":1},{"block":"minecraft:dirt","height":2},{"block":"minecraft:grass_block","height":1}],"biome":"minecraft:plains"}\n', 'UTF-8')
+        }
+    }
+}
+sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
+sourceSets.test.runtimeClasspath += sourceSets.main.runtimeClasspath
+
+dependencies {
+    if (project.hasProperty('twilightJar')) runtimeOnly files(project.property('twilightJar'))
+    if (project.hasProperty('remixJar')) runtimeOnly files(project.property('remixJar'))
+    if (project.hasProperty('fixJar')) runtimeOnly files(project.property('fixJar'))
+}

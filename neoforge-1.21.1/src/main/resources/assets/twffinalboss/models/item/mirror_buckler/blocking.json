@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": { "layer0": "twffinalboss:item/mirror_buckler" },
+  "display": {
+    "firstperson_righthand": { "rotation": [0, -10, 0], "translation": [-5, -0.8, -3], "scale": [1.05, 1.05, 1.4] },
+    "firstperson_lefthand":  { "rotation": [0, -10, 0], "translation": [-5, -0.8, -3], "scale": [1.05, 1.05, 1.4] },
+    "thirdperson_righthand": { "rotation": [36, -30, 0], "translation": [0, 3, -2], "scale": [1.24, 1.24, 1.4] },
+    "thirdperson_lefthand":  { "rotation": [36, -30, 0], "translation": [0, 3, -2], "scale": [1.24, 1.24, 1.4] }
+  }
+}

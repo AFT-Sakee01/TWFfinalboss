@@ -1,0 +1,9 @@
+{
+  "item.twffinalboss.mirror_buckler": "Mirror Buckler",
+  "item.twffinalboss.mirror_buckler.throw": "Rebound · Use to block. Sneak and use to throw 10 blocks.",
+  "item.twffinalboss.mirror_buckler.path": "Deals 12 going out and 18 coming back. Strafe to steer the return.",
+  "item.twffinalboss.mirror_buckler.catch": "At the white cross, release sneak and press block again to cut the 6s cooldown to 3s.",
+  "item.twffinalboss.mirror_buckler.cooldown": "Rebound ready in %s s",
+  "item.twffinalboss.mirror_buckler.fan": "A perfect catch fires five crescents. Up to 4 foes take 6 damage each.",
+  "item.twffinalboss.mirror_buckler.perfect": "✦ Perfect catch  ·  Mirror Crescents  −3s"
+}

@@ -1,0 +1,4 @@
+{
+  "parent": "twffinalboss:item/hoof_greatsword/handheld",
+  "textures": { "layer0": "twffinalboss:item/hoof_greatsword/three" }
+}

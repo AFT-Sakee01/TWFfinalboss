@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "axis=x": { "model": "twffinalboss:block/yellow_force_field", "y": 90 },
+    "axis=y": { "model": "twffinalboss:block/yellow_force_field", "x": 90 },
+    "axis=z": { "model": "twffinalboss:block/yellow_force_field" }
+  }
+}

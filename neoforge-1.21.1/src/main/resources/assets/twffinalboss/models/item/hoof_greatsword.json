@@ -1,0 +1,9 @@
+{
+  "parent": "twffinalboss:item/hoof_greatsword/handheld",
+  "textures": { "layer0": "twffinalboss:item/hoof_greatsword" },
+  "overrides": [
+    { "predicate": { "twffinalboss:hoofprints": 0.25 }, "model": "twffinalboss:item/hoof_greatsword/one" },
+    { "predicate": { "twffinalboss:hoofprints": 0.50 }, "model": "twffinalboss:item/hoof_greatsword/two" },
+    { "predicate": { "twffinalboss:hoofprints": 0.75 }, "model": "twffinalboss:item/hoof_greatsword/three" }
+  ]
+}

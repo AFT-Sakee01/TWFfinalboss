@@ -1,0 +1,6 @@
+{
+  "parent": "twffinalboss:item/toll_lance",
+  "textures": {
+    "layer0": "twffinalboss:item/toll_lance/lowered"
+  }
+}
