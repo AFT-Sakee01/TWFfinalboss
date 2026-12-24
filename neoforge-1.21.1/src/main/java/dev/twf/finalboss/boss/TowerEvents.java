@@ -129,7 +129,7 @@ public final class TowerEvents {
                 .then(Commands.literal("join").executes(c->join(c.getSource().getPlayerOrException())))
                 .then(Commands.literal("leave").executes(c->leave(c.getSource().getPlayerOrException())))
                 .then(Commands.literal("reward").executes(c->Victory.menu(c.getSource().getPlayerOrException()))
-                        .then(Commands.argument("number",IntegerArgumentType.integer(1,6))
+                        .then(Commands.argument("number",IntegerArgumentType.integer(1,TwfFinalBoss.equipment().size()))
                                 .executes(c->Victory.claim(c.getSource().getPlayerOrException(),IntegerArgumentType.getInteger(c,"number"))))));
     }
     private static ApocalypseKnight nearest(ServerLevel level,Vec3 pos,double distance) {

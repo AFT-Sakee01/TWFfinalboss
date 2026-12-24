@@ -1,5 +1,8 @@
 package dev.twf.finalboss.boss;
 
+import dev.twf.finalboss.boss.armor.stars.StarWatch;
+import dev.twf.finalboss.boss.armor.stars.StarVolley;
+
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.world.phys.AABB;
@@ -94,18 +97,28 @@ final class Outbound {
         return false;
     }
     boolean hit(Vec3 from,Vec3 to,int age) {
+        return hit(from,to,age,null,null,0);
+    }
+    boolean hit(Vec3 from,Vec3 to,int age,StarWatch watch,StarVolley group,int first) {
         if(whips!=null)
             return age<=last && bounds.contains(to) && whips.struck(releaseAge+age,from,to);
         double t=age-1, span=to.distanceTo(from);
-        for(var s:shots) {
+        for(int i=0;i<shots.size();i++) {
+            Shot s=shots.get(i);
             if(t>=s.exit) continue;
             // Reject distant rays without allocating a position vector per bullet per tick.
             Vec3 p=s.at, v=s.step;
-            double r=span+s.radius;
-            if(abs(from.x-p.x-t*v.x)>r+abs(v.x) || abs(from.z-p.z-t*v.z)>r+abs(v.z)
-                    || abs(from.y-p.y-t*v.y)>r+abs(v.y)) continue;
+            double r=span+s.radius+(watch==null?0:StarWatch.MARGIN);
+            double reach=watch!=null && watch.listening()?min(s.exit-t,1+StarWatch.HORIZON):1;
+            if(abs(from.x-p.x-t*v.x)>r+abs(v.x)*reach || abs(from.z-p.z-t*v.z)>r+abs(v.z)*reach
+                    || abs(from.y-p.y-t*v.y)>r+abs(v.y)*reach) continue;
             double dt=min(1,s.exit-t);
-            if(AerialCast.crosses(from,from.lerp(to,dt),s.point(t),s.point(t+dt),s.radius)) return true;
+            Vec3 end=dt==1?to:from.lerp(to,dt),a=s.point(t),b=s.point(t+dt);
+            if(AerialCast.crosses(from,end,a,b,s.radius)) return true;
+            if(watch!=null) {
+                watch.sphere(group,first+i,from,end,a,b,s.radius);
+                watch.line(b,v,to,s.radius,s.exit-age,null);
+            }
         }
         return false;
     }

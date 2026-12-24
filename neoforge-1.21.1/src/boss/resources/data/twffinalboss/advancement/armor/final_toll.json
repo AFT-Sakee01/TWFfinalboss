@@ -1,0 +1,31 @@
+{
+  "parent": "minecraft:adventure/root",
+  "display": {
+    "icon": {
+      "id": "twffinalboss:sundered_bell_chestplate"
+    },
+    "title": {
+      "translate": "advancements.twffinalboss.final_toll"
+    },
+    "description": {
+      "translate": "advancements.twffinalboss.final_toll.desc"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "twffinalboss:armor/starbound_helmet",
+      "twffinalboss:armor/sundered_bell_chestplate",
+      "twffinalboss:armor/stormstride_leggings",
+      "twffinalboss:armor/thorncrown_boots"
+    ]
+  }
+}

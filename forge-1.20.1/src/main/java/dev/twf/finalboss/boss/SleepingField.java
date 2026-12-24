@@ -48,6 +48,10 @@ final class SleepingField extends Block {
         if (!level.isClientSide) level.scheduleTick(pos,this,80+level.random.nextInt(40));
     }
     @Override public void tick(BlockState state,ServerLevel level,BlockPos pos,RandomSource random) {
+        if(CastleRuin.spent(level,pos)) {
+            release(level,pos,null);
+            return;
+        }
         if (ACTIVE.contains(new Tile(level,pos))) level.scheduleTick(pos,this,100);
         else {
             // This chunk outlived a previous session. Never close the cage on a player.
@@ -85,6 +89,10 @@ final class SleepingField extends Block {
         if (state.is(KnightRegistry.SLEEPING_FIELD.get())) restore(level,pos,state,yellowRoof);
     }
     private static void restore(ServerLevel level,BlockPos pos,BlockState state,BlockPos yellowRoof) {
+        if(CastleRuin.spent(level,pos)) {
+            level.setBlock(pos,net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),SWAP);
+            return;
+        }
         if(yellowRoof!=null) {
             if(!level.setBlock(pos,copy(state,YellowField.at(pos,yellowRoof)),SWAP))
                 level.scheduleTick(pos,state.getBlock(),100);

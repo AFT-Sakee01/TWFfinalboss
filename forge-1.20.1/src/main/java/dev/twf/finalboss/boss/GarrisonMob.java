@@ -63,6 +63,10 @@ public final class GarrisonMob extends Monster {
         for(var id:List.of(MARK,PIN0,PIN1,PIN2)) entityData.define(id,new Vector3f());
     }
     GarrisonKind kind(){return kind;}
+    public boolean canChaseStormEcho(){
+        return action()==0 && !suspended() && !sealed() && !projected()
+                && (kind==GUARD || kind==HOUND || kind==BEETLE);
+    }
     int action(){return entityData.get(ACTION);}
     int lastAction(){return entityData.get(LAST);}
     int duration(){return entityData.get(LENGTH);}
@@ -256,6 +260,7 @@ public final class GarrisonMob extends Monster {
             return;
         }
         if(coated()&&(level().getGameTime()>=coatEnd||getAbsorptionAmount()<=0))clearCoat();
+        if(canChaseStormEcho() && dev.twf.finalboss.boss.armor.pieces.StormEcho.pursue(this))return;
         if(action()!=0){
             if(action()>=3){
                 if(age()>=duration()){phase(0,0);setTarget(null);round++;}

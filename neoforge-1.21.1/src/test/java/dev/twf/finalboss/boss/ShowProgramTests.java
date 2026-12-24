@@ -141,7 +141,9 @@ public final class ShowProgramTests {
                 if(AerialCast.isAir(cast.id) && (cast.t==34 || cast.t==35)) {
                     h.assertTrue(boss.targets().stream().allMatch(p->!p.onGround()
                             && p.getY()>c.y+1 && boss.arena.flight.contains(p.position())),
-                            "Air drill left actors grounded or outside the tower");
+                            "Air drill left actors grounded or outside the tower at "+cast.id+"/"+cast.t+
+                            " relative positions "+boss.targets().stream().map(p->p.position().subtract(c)+
+                                    " ground="+p.onGround()).toList());
                 }
                 if(cast.t==1) {
                     checkCard(phase,index);

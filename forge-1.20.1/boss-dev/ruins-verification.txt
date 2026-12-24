@@ -1,0 +1,50 @@
+天启骑士 1.34.2 | Forge 47.4.32 | Minecraft 1.20.1 | Twilight Forest 4.3.2508
+安装包 SHA256  732D499F5073A1737D9FC6E83C081A1EFAB381A08DAE1A0BF58E9482A1F90A9B
+
+整合回归  /  runGameTestServer · armorChecks · releaseKnight
+双人实战覆盖清场、结算和共享宝箱。检查点测试分别模拟第四和第五阶段团灭，比较原始力场每一格的坐标和连接。
+sharedTrophyChest 测试用 1,024 个种子开启宝箱，确认单件和多件结果均覆盖十种装备。
+首轮整合测试出现长枪定身窗口断言未通过，保留原判定，在新测试世界重新跑全套。
+ Phase 4 wipe: 1321/1321 original violet field blocks now yellow, no added tiles
+ Phase 5 wipe: 1321/1321 original violet field blocks now yellow, no added tiles
+ Castle checkpoint passed: wipe, yellow field, demo isolation, air restart and logout
+ Garrison castle inspection: 60 rooms, 81 living guards, kinds [GUARD, HOUND, RAVEN, MOTH, BEETLE, SPIDER, BELL, FORGE, GOLEM, JAILER, BEAST]
+ Castle clearance at BlockPos{x=-4864, y=162, z=-4864}: 81 guards and 1 other hostiles discarded
+ Castle clearance passed: 81 defenders including 6 elites, interior zombie removed, exterior zombie and pet safe, no seal credit or reinforcements
+ Castle at BlockPos{x=-4864, y=162, z=-4864} defeated, 121315 blocks broken, peak 512 per tick, 96 pieces of rubble, 25 chunks pending
+ Castle victory and shared chest passed after 5315 ticks, 61 hits, 3 co-op rounds and 2 interrupts
+ Castle ruins passed: 1339 original courtyard stones, 52 standing wall sections, 33 breaches
+ ========= 277 GAME TESTS COMPLETE ======================
+ All 277 required tests passed :)
+> Task :armorChecks
+> Task :releaseKnight
+BUILD SUCCESSFUL in 1m 20s
+
+客户端自然城堡清场专项  /  -PknightRuinCheck  /  临时存档
+清场与复原单独验证，直接进入终局，使用抗性提升。第 1 轮第 480 刻中断，第 2 轮存活至第 600 刻。
+air 记录主塔屋顶与钟楼顶部取样点的移除进度，retained 记录地坪和塔身取样。
+ Castle ruin samples: 279 roof, 64 bell tower
+ Castle ruin attempt=1 age=0 air=0/343
+ Castle ruin attempt=1 age=100 air=0/343
+ Castle ruin attempt=1 age=200 air=0/343
+ Castle ruin attempt=1 age=300 air=64/343
+ Castle ruin attempt=1 age=400 air=66/343
+ Castle ruin recovery passed
+ Castle ruin attempt=2 age=0 air=0/343
+ Castle ruin attempt=2 age=100 air=0/343
+ Castle ruin attempt=2 age=200 air=0/343
+ Castle ruin attempt=2 age=300 air=64/343
+ Castle ruin attempt=2 age=400 air=66/343
+ Castle ruin attempt=2 age=500 air=316/343
+ Castle ruin attempt=2 age=599 air=342/343
+ Castle at BlockPos{x=-512, y=162, z=-512} defeated, 118246 blocks broken, peak 512 per tick, 96 pieces of rubble, 0 chunks pending
+ Castle clearance passed: 1536 barrier and door samples, 864 underground, restored on wipe and removed on victory
+ Castle ruin retained court masonry 2366/2366
+ Castle ruin retained corner1 masonry 136/136
+ Castle ruin retained corner2 masonry 183/183
+ Castle ruin retained corner3 masonry 136/136
+ Castle ruin retained corner4 masonry 136/136
+ Castle ruin retained bell masonry 332/332
+ Castle ruin check passed: repair, 600 ticks, victory, safe chest BlockPos{x=-506, y=121, z=-507}, persistent retirement, alternate castle
+ Knight battle smoke passed
+BUILD SUCCESSFUL in 2m 6s

@@ -10,6 +10,11 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
@@ -89,7 +94,7 @@ final class GarrisonSpawns {
     // The first survey fixes the site. Reopening the same castle from a
     // different chunk must not move a survivor or change the troop composition.
     static int spawn(ServerLevel level,GarrisonSite candidate) {
-        if(!twilight(level) || level.getDifficulty()==Difficulty.PEACEFUL) return 0;
+        if(!twilight(level) || level.getDifficulty()==Difficulty.PEACEFUL || TowerEvents.castleClosed(level,candidate.castle())) return 0;
         var data=GarrisonData.get(level);
         if(data.knights.containsValue(candidate.castle())) return 0;
         var post=data.posts.get(candidate.id());
@@ -178,12 +183,56 @@ final class GarrisonSpawns {
         data.setDirty();
     }
 
+    private static boolean hostile(Mob mob) {
+        if(mob instanceof ApocalypseKnight || mob instanceof OwnableEntity pet && pet.getOwnerUUID()!=null) return false;
+        return mob instanceof Enemy || mob.getType().getCategory()==MobCategory.MONSTER;
+    }
+
+    // Only at the beginning and end of the collapse. Section queries never load chunks.
+    // Discard releases a living guard's slot on a wipe without counting a kill or a seal.
+    static void clearEnemies(ServerLevel level,CastleRuin.Site site) {
+        int guards=0,others=0;
+        for(var guard:List.copyOf(GarrisonData.get(level).loaded.values())) {
+            if(!site.roof.equals(guard.castle()) || guard.isRemoved()) continue;
+            guard.discard();
+            guards++;
+        }
+        var area=new AABB(site.minX,level.getMinBuildHeight(),site.minZ,
+                site.maxX+1,level.getMaxBuildHeight(),site.maxZ+1);
+        for(var mob:level.getEntitiesOfClass(Mob.class,area,GarrisonSpawns::hostile)) {
+            if(mob instanceof GarrisonMob guard && guard.castle()!=null && !site.roof.equals(guard.castle())) continue;
+            if(!site.inStructure(mob.blockPosition())) continue;
+            mob.discard();
+            others++;
+        }
+        if(guards+others>0) com.mojang.logging.LogUtils.getLogger().info(
+                "Castle clearance at {}: {} guards and {} other hostiles discarded",site.roof,guards,others);
+    }
+
+    // A destroyed castle no longer owns encounter slots. Discard rather than
+    // kill its suspended garrison, which must not award extra seal rewards.
+    static void retire(ServerLevel level,BlockPos castle) {
+        var data=GarrisonData.get(level);
+        for(var mob:List.copyOf(data.loaded.values())) if(castle.equals(mob.castle())) mob.discard();
+        data.posts.values().removeIf(post->{
+            if(!castle.equals(post.site.castle())) return false;
+            data.pending.remove(post.site.id());
+            return true;
+        });
+        data.inspected.remove(castle);
+        data.seals.remove(castle);
+        data.surveys.values().removeIf(s->s.sites().stream().anyMatch(site->castle.equals(site.castle())));
+        data.setDirty();
+    }
+
     @SubscribeEvent(priority=EventPriority.LOWEST)
     public static void join(EntityJoinLevelEvent event) {
         if(!(event.getLevel() instanceof ServerLevel level) || !twilight(level)) return;
-        if(event.getEntity() instanceof ApocalypseKnight k && k.arena!=null && k.arena.natural) {
+        if(event.getEntity() instanceof ApocalypseKnight k) {
+            BlockPos castle=k.arena==null?k.blockPosition():BlockPos.containing(k.arena.sites[0]);
+            if(TowerEvents.castleClosed(level,castle)) { event.setCanceled(true); return; }
+            if(k.arena==null || !k.arena.natural) return;
             var data=GarrisonData.get(level);
-            BlockPos castle=BlockPos.containing(k.arena.sites[0]);
             data.knights.put(k.getUUID(),castle);
             for(var post:data.posts.values()) if(post.site.castle().equals(castle) && post.cleared<0) {
                 post.waiting=true;
@@ -194,10 +243,18 @@ final class GarrisonSpawns {
         } else if(event.getEntity() instanceof GarrisonMob mob && mob.castle()!=null) {
             var data=GarrisonData.get(level);
             var post=data.posts.get(mob.site());
+            if(CastleRuin.get(level).disbanded(mob.castle())) {
+                if(post!=null) releaseSlot(data,mob);
+                event.setCanceled(true);
+                return;
+            }
             // A stale chunk from before a victory cannot resurrect its occupant.
             if(post!=null && post.slot(mob.getUUID())<0) { event.setCanceled(true); return; }
             data.loaded.put(mob.getUUID(),mob);
             mob.suspend(data.knights.containsValue(mob.castle()) || post!=null && post.waiting);
+        } else if(event.getEntity() instanceof Mob mob && hostile(mob)
+                && CastleRuin.get(level).barred(mob.blockPosition())) {
+            event.setCanceled(true);
         }
     }
 
@@ -211,10 +268,14 @@ final class GarrisonSpawns {
             if(reason==null || !reason.shouldDestroy()) return;
             // Peaceful despawns and discard() release a slot without rewarding
             // a kill. An unloaded entity still owns its slot in the saved data.
-            var post=data.posts.get(mob.site());
-            int slot=post==null ? -1 : post.slot(mob.getUUID());
-            if(slot>=0) { post.occupants[slot]=null; data.setDirty(); }
+            releaseSlot(data,mob);
         }
+    }
+
+    private static void releaseSlot(GarrisonData data,GarrisonMob mob) {
+        var post=data.posts.get(mob.site());
+        int slot=post==null ? -1 : post.slot(mob.getUUID());
+        if(slot>=0) { post.occupants[slot]=null; data.setDirty(); }
     }
 
     static void updatePending(ServerLevel level,GarrisonData data) {
@@ -222,7 +283,7 @@ final class GarrisonSpawns {
         while(it.hasNext()) {
             var post=data.posts.get(it.next());
             var site=post.site;
-            if(data.knights.containsValue(site.castle())) continue;
+            if(data.knights.containsValue(site.castle()) || CastleRuin.repairing(level,site.castle())) continue;
             if(post.waiting) {
                 if(!site.elite() && data.posts.values().stream().anyMatch(s->s.site.seal()!=0 && s.cleared<0
                         && s.site.castle().equals(site.castle()) && s.site.room().intersects(site.room()))) continue;
@@ -255,6 +316,7 @@ final class GarrisonSpawns {
             if((p.tickCount+p.getId())%40==5 && !TowerEvents.inFight(p)) GarrisonSeals.hint(p,data);
             if((p.tickCount+p.getId())%20!=0 || !allowed(p) || !p.onGround() || p.onClimbable()) continue;
             var pos=p.blockPosition();
+            if(TowerEvents.castleClosed(level,pos)) continue;
             // Players in the same chunk section share a short-lived survey,
             // never a chunk reference. Spawn revalidates the entire footprint.
             var section=SectionPos.of(pos);

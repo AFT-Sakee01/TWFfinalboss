@@ -53,8 +53,9 @@ public final class CastleGameTests {
         h.assertTrue(level!=null,"-PknightCastle requires -PtwilightDevJar");
         var castle=level.registryAccess().registryOrThrow(Registries.STRUCTURE)
                 .getHolderOrThrow(ResourceKey.create(Registries.STRUCTURE,tf("final_castle")));
+        // This test now consumes its castle. Keep the origin castle available to the exploration tests.
         var result=level.getChunkSource().getGenerator().findNearestMapStructure(level,
-                HolderSet.direct(castle),BlockPos.ZERO,100,false);
+                HolderSet.direct(castle),new BlockPos(-4096,0,-4096),100,false);
         h.assertTrue(result!=null,"Cannot locate final castle");
         BlockPos pos=result.getFirst();
         var start=level.getChunkAt(pos).getStartForStructure(castle.value());
@@ -83,6 +84,12 @@ public final class CastleGameTests {
             level.getChunk(chunk.x+x,chunk.z+z).postProcessGeneration();
         h.assertTrue(level.getBlockState(feetOnRoof.below()).is(ForgeRegistries.BLOCKS.getValue(tf("violet_castle_rune_brick"))),
                 "Not the original rune-brick castle roof");
+        var courtyard=new HashMap<BlockPos,BlockState>();
+        for(var p:BlockPos.betweenClosed(feetOnRoof.offset(-18,-42,-18),feetOnRoof.offset(18,-42,18))) {
+            var state=level.getBlockState(p);
+            if(CastleRuin.material(state)) courtyard.put(p.immutable(),state);
+        }
+        h.assertTrue(courtyard.size()>800,"Could not find the original courtyard");
         var original=new HashMap<BlockPos,BlockState>();
         // Include the parapets, corner walls, eaves and doors in the restoration check.
         for(var p:BlockPos.betweenClosed(feetOnRoof.offset(-24,-1,-24),feetOnRoof.offset(24,14,24)))
@@ -115,6 +122,8 @@ public final class CastleGameTests {
         }
         checkRestored(h,level,original);
         checkCastleTravel(h,level,feetOnRoof,gazebo,original);
+        checkCheckpoint(h,level,feetOnRoof,clicked);
+        checkRestored(h,level,original);
         LogUtils.getLogger().info("Castle sizes, command sites, obstruction, four wall triggers and free demo travel passed");
         var garrison=GarrisonCastleChecks.populate(h,level,start,feetOnRoof);
         FakePlayer p=new FakePlayer(level,new GameProfile(UUID.randomUUID(),"KnightPilot"));
@@ -195,23 +204,36 @@ public final class CastleGameTests {
             }
             h.assertTrue(walkable==2193 && saved.size()==2461,"Wrong footprint "+walkable+" / "+saved.size());
             LogUtils.getLogger().info("Castle admission passed, arena {}",List.of(boss.arena.sites));
-            playThrough(h,p,boss);
-            // These tests step the boss inside one world tick. Advance the
-            // separate post-victory deadline without moving the world clock.
-            long resealAt=level.getGameTime()+TowerArena.RESEAL;
-            TowerArena.reseal(level,resealAt-1,null);
-            h.assertTrue(level.getBlockState(clicked).is(KnightRegistry.SLEEPING_FIELD.get()),"Cage obscured the victory burst");
-            TowerArena.reseal(level,resealAt,null);
-            LogUtils.getLogger().info("Castle checked {} original floor blocks",saved.size());
-            saved.forEach((pos2,state)->h.assertTrue(level.getBlockState(pos2)==state,"Changed original roof "+pos2));
-            h.assertTrue(!boss.arena.hasCheckpoint() && boss.arena.lootChest.equals(feetOnRoof.south(13))
-                    && level.getBlockState(boss.arena.lootChest).is(ForgeRegistries.BLOCKS.getValue(tf("twilight_oak_chest")))
-                    && level.isEmptyBlock(boss.arena.lootChest.above()),"Victory chest sealed inside the field");
-            checkCheckpoint(h,level,feetOnRoof,clicked);
+            playThrough(h,p,boss,garrison);
+            var roster=GarrisonData.get(level);
+            h.assertTrue(roster.posts.values().stream().noneMatch(post->post.site.castle().equals(feetOnRoof))
+                    && !roster.seals.containsKey(feetOnRoof),"Retired castle still owns encounters");
+            var stale=net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
+            stale.setPos(Vec3.atBottomCenterOf(feetOnRoof.below(41).east(6).south(6)));
+            h.assertTrue(!level.addFreshEntity(stale),"Hostile respawned in a ruined castle");
+            h.assertTrue(CastleRuin.spent(level,feetOnRoof) && CastleRuin.spent(level,clicked)
+                    && !boss.arena.hasCheckpoint(),"Victory did not retire the castle");
+            var persisted=CastleRuin.load(CastleRuin.get(level).save(new net.minecraft.nbt.CompoundTag()));
+            h.assertTrue(persisted.contains(feetOnRoof) && !persisted.contains(feetOnRoof.east(4096)),
+                    "Castle retirement did not survive save/load or affected another tower");
+            var chest=boss.arena.lootChest;
+            courtyard.forEach((tile,state)->h.assertTrue(level.getBlockState(tile)==state,"Lost courtyard stone at "+tile));
+            h.assertTrue(chest!=null && chest.getY()==feetOnRoof.getY()-41,"Chest missed the ruined courtyard");
+            int high=0,low=0,broken=0;
+            for(int i=-16;i<=16;i++) for(int side:new int[]{-1,1}) for(boolean alongX:new boolean[]{true,false}) {
+                var foot=feetOnRoof.offset(alongX?i:24*side,-42,alongX?24*side:i);
+                if(CastleRuin.material(level.getBlockState(foot.above(9)))) high++;
+                if(level.isEmptyBlock(foot.above(3))) low++;
+                if(level.isEmptyBlock(foot.above(33))) broken++;
+            }
+            h.assertTrue(high>8 && low>8 && broken>100,"Need standing walls, breaches and a shattered parapet");
+            LogUtils.getLogger().info("Castle ruins passed: {} original courtyard stones, {} standing wall sections, {} breaches",courtyard.size(),high,low);
+            h.assertTrue(chest!=null && level.getBlockState(chest).is(ForgeRegistries.BLOCKS.getValue(tf("twilight_oak_chest")))
+                    && level.isEmptyBlock(chest.above()) && level.getBlockState(chest.below()).isFaceSturdy(level,chest.below(),Direction.UP),
+                    "Victory chest has no support or clearance");
+            h.assertTrue(TowerArena.onCastle(level,base,10)==null,"Reopened a defeated castle");
             LootChecks.chest(h,boss.arena);
             LootChecks.clear(boss.arena);
-            checkRestored(h,level,original);
-            h.assertTrue(level.getBlockState(clicked).is(violet),"Destroyed castle field");
         } finally { for (var boss:bosses) if (!boss.isRemoved()) boss.discard(); }
         h.succeed();
     }
@@ -235,6 +257,20 @@ public final class CastleGameTests {
             for(var p:k.team()) Fx.take(p);
         }
     }
+    private static void checkYellow(GameTestHelper h,ServerLevel level,BlockPos roof,Map<BlockPos,BlockState> violet,int phase) {
+        int yellow=0;
+        for(var pos:BlockPos.betweenClosed(roof.offset(-24,0,-24),roof.offset(24,14,24))) {
+            var state=level.getBlockState(pos);
+            if(!state.is(KnightRegistry.YELLOW_FIELD.get())) continue;
+            var original=violet.get(pos);
+            h.assertTrue(original!=null,"Created extra field at "+pos);
+            for(var face:SleepingField.FACES) h.assertTrue(state.getValue(face)==original.getValue(face),
+                    "Field connection changed at "+pos);
+            yellow++;
+        }
+        h.assertTrue(yellow==violet.size() && yellow>0,"Activation field footprint changed");
+        LogUtils.getLogger().info("Phase {} wipe: {}/{} original violet field blocks now yellow, no added tiles",phase,yellow,violet.size());
+    }
     private static void checkCheckpoint(GameTestHelper h,ServerLevel level,BlockPos roof,BlockPos lid) {
         var wall=roof.south(TowerArena.WALL).above();
         var first=new FakePlayer(level,new GameProfile(UUID.randomUUID(),"BeforeWipe"));
@@ -247,10 +283,16 @@ public final class CastleGameTests {
             @Override public boolean hasPermissions(int level) { return true; }
         };
         var pilot=new FakePlayer(level,new GameProfile(UUID.randomUUID(),"FinalPilot"));
-        var players=List.of(first,other,retry,pilot);
+        var finalRetry=new FakePlayer(level,new GameProfile(UUID.randomUUID(),"WipeRetry"));
+        var players=List.of(first,other,retry,pilot,finalRetry);
         for(var p:players) p.setPos(Vec3.atBottomCenterOf(roof.south(12)));
         try {
             var violet=level.getBlockState(wall);
+            var footprint=new HashMap<BlockPos,BlockState>();
+            for(var pos:BlockPos.betweenClosed(roof.offset(-24,0,-24),roof.offset(24,14,24))) {
+                var state=level.getBlockState(pos);
+                if(state.is(violet.getBlock())) footprint.put(pos.immutable(),state);
+            }
             var early=challenge(h,first,wall);
             step(early,201);
             early.rotation.enter(3);
@@ -258,7 +300,7 @@ public final class CastleGameTests {
             h.assertTrue(early.isRemoved() && !early.arena.hasCheckpoint() && early.arena.lootChest==null
                     && level.getBlockState(wall)==violet,"Phase three exit failed to restore original field");
             var k=challenge(h,first,wall);
-            h.assertTrue(!k.arena.hasCheckpoint() && k.getHealth()==k.getMaxHealth(),"Victory left an air checkpoint");
+            h.assertTrue(!k.arena.hasCheckpoint() && k.getHealth()==k.getMaxHealth(),"Early exit left an air checkpoint");
             h.assertTrue(k.join(other),"No second fighter");
             other.setPos(k.center());
             k.countdown=0;
@@ -280,6 +322,7 @@ public final class CastleGameTests {
             h.assertTrue(k.isRemoved() && k.arena.lootChest==null && level.getBlockState(wall).is(yellow)
                     && level.getBlockState(lid).is(yellow) && !level.getBlockState(wall).getCollisionShape(level,wall).isEmpty(),
                     "Wipe missed yellow reseal or created loot");
+            checkYellow(h,level,roof,footprint,4);
             retry.setOnGround(true);
             h.assertTrue(TowerEvents.range(retry,"demo",0)==1,"Demo rejected at checkpoint");
             step(TowerEvents.current(retry),3);
@@ -303,18 +346,24 @@ public final class CastleGameTests {
             TowerEvents.logout(new net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent(pilot));
             h.assertTrue(resumed.isRemoved() && level.getBlockState(wall).is(yellow) && resumed.arena.lootChest==null,
                     "Phase five logout lost the checkpoint");
-            var last=challenge(h,pilot,wall);
+            var fifth=challenge(h,pilot,wall);
+            step(fifth,200);
+            h.assertTrue(fifth.rotation.phase==4,"Phase five logout did not resume at four");
+            step(fifth,KnightRite.CHANGE);
+            fifth.rotation.enter(5);
+            pilot.setHealth(0);
+            step(fifth,1);
+            h.assertTrue(fifth.isRemoved() && fifth.arena.lootChest==null,"Phase five death did not wipe");
+            checkYellow(h,level,roof,footprint,5);
+            var last=challenge(h,finalRetry,wall);
             step(last,200);
             h.assertTrue(last.rotation.phase==4,"Phase five wipe did not resume at four");
-            last.rotation.enter(5);
-            last.setHealth(20);
-            last.fixed(pilot,99999);
-            step(last,640);
-            h.assertTrue(!last.isAlive() && !last.arena.hasCheckpoint(),"Final victory did not reset progress");
-            LootChecks.chest(h,last.arena);
-            LootChecks.clear(last.arena);
-            TowerArena.reseal(level,Long.MAX_VALUE,null);
-            LogUtils.getLogger().info("Castle checkpoint passed: wipe, yellow field, demo isolation, air restart, logout and reset");
+            // Reset this fixture only. The full unforced fight below consumes this castle exactly once.
+            last.arena.checkpoint(false);
+            last.discard();
+            h.assertTrue(!CastleRuin.spent(level,roof) && level.getBlockState(wall)==violet,
+                    "A non-final encounter retired the castle");
+            LogUtils.getLogger().info("Castle checkpoint passed: wipe, yellow field, demo isolation, air restart and logout");
         } finally {
             for(var p:players) {
                 var k=TowerEvents.current(p);
@@ -439,8 +488,14 @@ public final class CastleGameTests {
     }
 
     /** Exercise the complete, unforced rotation with two server players. No health or phase edits. */
-    private static void playThrough(GameTestHelper h,FakePlayer a,ApocalypseKnight boss) {
+    private static void playThrough(GameTestHelper h,FakePlayer a,ApocalypseKnight boss,List<GarrisonMob> guards) {
         var level=boss.world();
+        var roof=BlockPos.containing(boss.arena.sites[0]);
+        var court=Vec3.atBottomCenterOf(roof.below(41).east(6).south(6));
+        var enemy=net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
+        var outside=net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
+        var wolf=net.minecraft.world.entity.EntityType.WOLF.create(level);
+        wolf.tame(a);
         var b=new FakePlayer(level,new GameProfile(UUID.randomUUID(),"TowerRelay"));
         b.setPos(a.position());
         b.setOnGround(true);
@@ -460,6 +515,30 @@ public final class CastleGameTests {
                 if (slotB!=boss.siteOf(b)) b.setPos(boss.site(slotB=boss.siteOf(b)));
                 if (boss.inFinale()) {
                     int age=boss.finaleAge();
+                    if(age==0) {
+                        enemy.setPos(court);
+                        outside.setPos(Vec3.atBottomCenterOf(roof.above(70)));
+                        wolf.setPos(court.add(1,0,1));
+                        h.assertTrue(level.addFreshEntity(enemy) && level.addFreshEntity(outside)
+                                && level.addFreshEntity(wolf),"Failed to spawn clearance witnesses");
+                        h.assertTrue(guards.stream().anyMatch(g->!g.isRemoved() && g.kind().elite()),
+                                "Elite vanished before the collapse");
+                    }
+                    if(age==1) {
+                        h.assertTrue(guards.stream().allMatch(GarrisonMob::isRemoved) && enemy.isRemoved()
+                                && !wolf.isRemoved() && !outside.isRemoved(),"Incomplete or overbroad castle purge");
+                        h.assertTrue(GarrisonSpawns.brokenSeals(level,roof)==0,"Purge credited a seal kill");
+                        var incoming=net.minecraft.world.entity.EntityType.SKELETON.create(level);
+                        incoming.setPos(court);
+                        h.assertTrue(!level.addFreshEntity(incoming),"Hostile spawned during collapse");
+                        var guard=guards.get(0);
+                        var late=guard.kind().type().create(level);
+                        late.bind(roof,guard.home(),guard.site());
+                        late.setPos(Vec3.atBottomCenterOf(guard.home()));
+                        h.assertTrue(!level.addFreshEntity(late),"Unloaded defender returned during collapse");
+                        LogUtils.getLogger().info("Castle clearance passed: {} defenders including {} elites, interior zombie removed, exterior zombie and pet safe, no seal credit or reinforcements",
+                                guards.size(),guards.stream().filter(g->g.kind().elite()).count());
+                    }
                     h.assertTrue(age==lastStandTicks-40 && boss.team().size()==2 && !boss.allowsDamage(a)
                             && !boss.allowsDamage(b) && a.getAbilities().mayfly && b.getAbilities().mayfly,
                             "Castle finale lost a pilot or skipped a beat at "+age);
@@ -542,6 +621,9 @@ public final class CastleGameTests {
                     ticks,hits,coops,interrupts);
         } finally {
             boss.discard();
+            enemy.discard();
+            outside.discard();
+            wolf.discard();
             level.removePlayerImmediately(a,Entity.RemovalReason.DISCARDED);
             level.removePlayerImmediately(b,Entity.RemovalReason.DISCARDED);
         }

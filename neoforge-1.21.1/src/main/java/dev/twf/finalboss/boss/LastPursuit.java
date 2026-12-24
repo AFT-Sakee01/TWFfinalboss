@@ -1,5 +1,8 @@
 package dev.twf.finalboss.boss;
 
+import dev.twf.finalboss.boss.armor.stars.StarWatch;
+import dev.twf.finalboss.boss.armor.stars.StarVolley;
+
 import java.util.ArrayList;
 import net.minecraft.world.phys.Vec3;
 import static java.lang.Math.*;
@@ -8,7 +11,8 @@ import static java.lang.Math.*;
  * immutable after release. Strafing outruns the capped prediction. */
 final class LastPursuit {
     interface Visitor { void dart(Vec3 from,Vec3 to,int color); }
-    private record Burst(Vec3 source,Vec3 aim,int key,int birth) {}
+    private interface IndexedVisitor { void dart(Vec3 from,Vec3 to,int color,int id); }
+    private record Burst(Vec3 source,Vec3 aim,int key,int birth,StarVolley group) {}
     private final ArrayList<Burst> bursts=new ArrayList<>();
     private final Vec3 crown;
     private int next=LastLoom.FIRST;
@@ -17,6 +21,9 @@ final class LastPursuit {
     private static int duration(int key) { return key&127; }
 
     static void visit(Vec3 crown,Vec3 aim,int key,int age,Visitor out) {
+        visitIndexed(crown,aim,key,age,(a,b,c,id)->out.dart(a,b,c));
+    }
+    private static void visitIndexed(Vec3 crown,Vec3 aim,int key,int age,IndexedVisitor out) {
         int travel=duration(key);
         boolean hard=(key&128)!=0;
         double turn=(key>>9)*2.39996323;
@@ -35,14 +42,14 @@ final class LastPursuit {
             Vec3 arc=side.scale(1.4+.65*i);
             Vec3 before=point(crown,chord,arc,t/(double)travel);
             Vec3 after=point(crown,chord,arc,(t+1.)/travel);
-            out.dart(before,after,hard?(i%3==0?2:3):(i&1));
+            out.dart(before,after,hard?(i%3==0?2:3):(i&1),i);
         }
     }
     private static Vec3 point(Vec3 crown,Vec3 chord,Vec3 bend,double t) {
         return crown.add(chord.scale(t)).add(bend.scale(t<1?sin(PI*t):0));
     }
 
-    int step(Fx fx,Vec3 before,Vec3 now,int tick) {
+    int step(Fx fx,Vec3 before,Vec3 now,int tick,StarWatch watch) {
         Vec3 move=now.subtract(before);
         velocity=move.lengthSqr()>4?Vec3.ZERO:velocity.lerp(move,.58);
         boolean hard=tick>=400;
@@ -55,7 +62,7 @@ final class LastPursuit {
                 Vec3 lead=velocity.scale(travel*min(1,(hard?.42:.37)/max(.001,speed)));
                 Vec3 aim=now.add(lead);
                 int key=travel|(hard?128:0)|(tick<<9);
-                bursts.add(new Burst(source,aim,key,tick));
+                bursts.add(new Burst(source,aim,key,tick,new StarVolley()));
                 next=tick+(hard?21:35);
                 break;
             }
@@ -66,9 +73,16 @@ final class LastPursuit {
             int age=tick-burst.birth;
             if(age>duration(burst.key)+20) { it.remove(); continue; }
             fx.shape(Fx.Kind.LAST_DART,burst.source,burst.aim,burst.key,age);
-            if(!hit[0]) visit(burst.source,burst.aim,burst.key,age,(a,b,c)->{
-                if(!hit[0] && AerialCast.crosses(before,now,a,b,1.13)) hit[0]=true;
+            if(!hit[0] || watch!=null) visitIndexed(burst.source,burst.aim,burst.key,age,(a,b,c,id)->{
+                if(AerialCast.crosses(before,now,a,b,1.13)) {
+                    hit[0]=true;
+                    if(watch!=null) watch.hit(burst.group);
+                } else if(watch!=null) {
+                    watch.sphere(burst.group,id,before,now,a,b,1.13);
+                    watch.line(b,b.subtract(a),now,1.13,min(LastSky.END-tick-1,duration(burst.key)+18+id%3-age),null);
+                }
             });
+            if(age==duration(burst.key)+20 || tick==LastSky.END-1) burst.group.finish();
         }
         return hit[0]?(hard?16:12):0;
     }

@@ -20,7 +20,7 @@ import net.minecraftforge.event.entity.living.LivingFallEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/** Castle floors stay intact. The central cage is opened only for the duration of a battle. */
+/** A natural battlefield owns the component list of one final castle. */
 @Mod.EventBusSubscriber(modid="twffinalboss")
 final class TowerArena {
     private static final String RETURN = "twffinalboss:return";
@@ -45,8 +45,15 @@ final class TowerArena {
     final Map<UUID,Integer> slots = new HashMap<>();
     final List<BlockPos> tiles = new ArrayList<>();
     BlockPos lootChest;
+    final List<CastleCollapse.Part> pieces=new ArrayList<>();
+    CastleCollapse collapse;
+    BlockPos victoryFeet() {
+        return natural && checkpointKey!=null?CastleRuin.landing(level,checkpointKey):null;
+    }
     private BlockPos entry;
     BlockPos lootOrigin() {
+        BlockPos feet=victoryFeet();
+        if(feet!=null) return feet.north(2);
         if(natural) return BlockPos.containing(sites[0]).south(WALL+3);
         return entry==null?BlockPos.containing(sites[0]):entry;
     }
@@ -155,6 +162,7 @@ final class TowerArena {
     }
 
     static TowerArena build(ServerLevel level, BlockPos base, int radius) {
+        if(TowerEvents.castleClosed(level,base)) return null;
         TowerArena arena = new TowerArena(level,Vec3.atBottomCenterOf(base.above(8)),radius,true);
         var anchor=gazebo(level,base.below());
         if (anchor!=null) return onCastle(level,anchor,radius);
@@ -207,6 +215,7 @@ final class TowerArena {
     }
 
     static TowerArena onCastle(ServerLevel level,BlockPos base,int legacyRadius) {
+        if(TowerEvents.castleClosed(level,base)) return null;
         var start=level.structureManager().getStructureWithPieceAt(base.below(),CASTLE);
         TowerArena arena=new TowerArena(level,Vec3.ZERO,MAIN_RADIUS,true);
         arena.natural=true;
@@ -221,7 +230,11 @@ final class TowerArena {
             // piece of this structure start, including bridges, outlying keeps and vaults.
             arena.flight.include(box);
             var type=BuiltInRegistries.STRUCTURE_PIECE.getKey(piece.getType());
-            if(type!=null && type.getNamespace().equals("twilightforest")) arena.landmarks.include(type.getPath(),box);
+            if(type!=null && type.getNamespace().equals("twilightforest")) {
+                arena.landmarks.include(type.getPath(),box);
+                if(type.getPath().startsWith("tffc"))
+                    arena.pieces.add(new CastleCollapse.Part(box,type.getPath()));
+            }
             var center=box.getCenter();
             if(isPiece(piece,"tffcbogaz") && box.isInside(base.below())) {
                 if(box.getXSpan()!=2*WALL+1 || box.getZSpan()!=2*WALL+1 || box.getYSpan()!=HEIGHT) return null;
@@ -394,7 +407,7 @@ final class TowerArena {
             tag.putFloat("yaw",p.getYRot());
             if(natural) {
                 tag.putBoolean("natural",true);
-                if(!field.isEmpty()) tag.putLong("roof",BlockPos.containing(sites[0]).asLong());
+                tag.putLong("roof",BlockPos.containing(sites[0]).asLong());
             }
             p.getPersistentData().put(RETURN,tag);
         }
@@ -415,12 +428,37 @@ final class TowerArena {
         }
     }
     static void returnHome(ServerPlayer p) { returnHome(p,false); }
+    // A teammate may finish the fight while this player is offline. The temporary
+    // ledge will then be gone. Resolve the saved roof again on the next login.
+    void rememberRuinExit(ServerPlayer p) {
+        if(collapse==null || checkpointKey==null || p.isDeadOrDying()) return;
+        var tag=new CompoundTag();
+        tag.putString("dimension",level.dimension().location().toString());
+        tag.putLong("roof",checkpointKey.asLong());
+        p.getPersistentData().put(RETURN,tag);
+    }
     static void returnHome(ServerPlayer p,boolean demo) {
         CompoundTag data=p.getPersistentData();
         if (!data.contains(RETURN)) return;
         CompoundTag tag=data.getCompound(RETURN);
         data.remove(RETURN);
         if (p.isAlive() && !p.isRemoved() && tag.getString("dimension").equals(p.level().dimension().location().toString())) {
+            if(tag.contains("roof")) {
+                BlockPos roof=BlockPos.of(tag.getLong("roof"));
+                var level=p.serverLevel();
+                BlockPos landing=CastleRuin.landing(level,roof);
+                if(landing!=null) {
+                    level.getChunkAt(landing);
+                    if(!level.isEmptyBlock(landing) || !level.isEmptyBlock(landing.above())
+                            || !level.getBlockState(landing.below()).isCollisionShapeFullBlock(level,landing.below()))
+                        landing=RuinLanding.find(level,roof);
+                    if(landing!=null) {
+                        p.stopFallFlying();
+                        move(p,Vec3.atBottomCenterOf(landing),180);
+                        return;
+                    }
+                }
+            }
             if(demo && tag.getBoolean("natural")) {
                 if(tag.contains("roof")) exitGazebo(p,BlockPos.of(tag.getLong("roof")));
                 return;
@@ -499,9 +537,12 @@ final class TowerArena {
     }
     void clean() { clean(false); }
     void clean(boolean victory) {
+        if(collapse!=null) collapse.abort();
         if(!field.isEmpty()) {
             var closure=new Closing(level,BlockPos.containing(sites[0]),level.getGameTime()+RESEAL,List.copyOf(field));
-            if(victory && natural) CLOSING.add(closure);
+            if(natural && CastleRuin.spent(level,closure.roof)) {
+                for(var pos:field) SleepingField.release(level,pos,null);
+            } else if(victory && natural) CLOSING.add(closure);
             else closure.restore();
             field.clear();
         }

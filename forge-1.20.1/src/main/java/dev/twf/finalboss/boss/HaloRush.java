@@ -1,5 +1,7 @@
 package dev.twf.finalboss.boss;
 
+import dev.twf.finalboss.boss.armor.stars.StarCatch;
+
 import java.util.List;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -77,14 +79,26 @@ final class HaloRush {
     private void disc(Fx fx,List<Pilot> targets,int n,int wave,int wind,int pass,boolean returning) {
         if(n==wind)
             for(var p:boss.team()) boss.soundAtEar(p,SoundEvents.TRIDENT_THROW,returning?.79f:1.3f);
+        int[] id={returning?1024:0};
         ranks(gate,radial,side,enhanced,returning,wave,n,pass,(start,end,rgb,j)->{
             if(n==wind && j==0) fx.burst(end,enhanced?IRIS:GOLD);
             if(cast.draw) fx.dot(end,n>=wind?.46:.255,rgb);
             if(n<wind) return false;
             if(cast.draw && j%10==0) fx.line(start,end,rgb,.17);
-            for(var p:targets)
-                if(AerialCast.crosses(p.before,p.now,start,end,enhanced?1.38:1.31))
-                    cast.hit(p.player,wave,enhanced?20:18);
+            double radius=enhanced?1.38:1.31;
+            for(var p:targets) {
+                if(cast.struck(p.player,wave)) continue;
+                if(AerialCast.crosses(p.before,p.now,start,end,radius))
+                    cast.projectile(p.player,wave,enhanced?20:18);
+                else {
+                    var watch=StarCatch.watch(p.player,boss);
+                    if(watch!=null) {
+                        watch.sphere(cast.group(wave),id[0],p.before,p.now,start,end,radius);
+                        watch.line(end,end.subtract(start).scale(AerialCast.rate(cast.id)),p.now,radius,12,null);
+                    }
+                }
+            }
+            id[0]++;
             return false;
         });
         if(n==(enhanced?35:45))

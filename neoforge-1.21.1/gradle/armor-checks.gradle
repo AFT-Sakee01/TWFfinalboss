@@ -1,0 +1,17 @@
+// Exercise CPU-side mesh construction, star accounting and FX timing without a display.
+def armorChecks = tasks.register('armorChecks') {
+    group = 'verification'
+    description = 'Run the Final Toll armor pose, flight and effects checks.'
+}
+['armor.model.ArmorPoseCheck', 'armor.stars.StarCatchChecks', 'armor.fx.ArmorFxCheck', 'StarStreamChecks'].each { entry ->
+    def probe = tasks.register("run" + entry.tokenize('.').last(), JavaExec) {
+        dependsOn 'testClasses'
+        mainClass.set("dev.twf.finalboss.boss." + entry)
+        classpath = sourceSets.test.runtimeClasspath
+        javaLauncher.set(javaToolchains.launcherFor(java.toolchain))
+        systemProperty 'java.awt.headless', 'true'
+        workingDir layout.buildDirectory.dir('armorChecks').get().asFile
+        doFirst { workingDir.mkdirs() }
+    }
+    armorChecks.configure { dependsOn probe }
+}

@@ -64,6 +64,7 @@ final class CastleVisit {
         if(!visitor(p)) { if(v!=null) GUESTS.remove(p); return; }
         if(v==null && (p.tickCount+p.getId())%12!=0) return;
         if(v==null || p.tickCount>=v.nextSurvey) {
+            if(TowerEvents.castleClosed(p.serverLevel(),p.blockPosition())) { GUESTS.remove(p); return; }
             var start=castle(p,p.blockPosition());
             if(!start.isValid()) { GUESTS.remove(p); return; }
             if(v==null || v.altar!=null) { v=new CastleVisit(); GUESTS.put(p,v); }
@@ -226,7 +227,7 @@ final class CastleVisit {
         if(!(e.getEntity() instanceof ServerPlayer p) || !visitor(p)) return;
         var pos=e.getPos();
         var key=BuiltInRegistries.BLOCK.getKey(p.level().getBlockState(pos).getBlock());
-        if(!key.getNamespace().equals("twilightforest")) return;
+        if(!key.getNamespace().equals("twilightforest") || TowerEvents.castleClosed(p.serverLevel(),pos)) return;
         if(key.getPath().equals("yellow_castle_door") && e.getHand()==InteractionHand.MAIN_HAND
                 && castle(p,pos).isValid()) {
             Vec3 dir=Vec3.atLowerCornerOf(p.getDirection().getNormal());

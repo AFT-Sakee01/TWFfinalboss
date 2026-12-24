@@ -6,7 +6,7 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.148'
 }
 group = 'dev.twf.finalboss'
-version = '1.33.0'
+version = '1.34.2'
 base.archivesName = 'twffinalboss-1.21.1-neoforge'
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
@@ -15,11 +15,19 @@ if (System.getenv('LOCALAPPDATA') && System.getenv('OneDrive') &&
     def hash = project.hasProperty("serverBuild") ? "server" : UUID.nameUUIDFromBytes(projectDir.absolutePath.getBytes('UTF-8'))
     layout.buildDirectory.set(new File(System.getenv('LOCALAPPDATA'), 'TWFfinalboss/neo121/' + hash + '/build'))
 }
+if (project.hasProperty('armorOutput')) layout.buildDirectory.set(file(project.property('armorOutput')))
+
 neoForge {
     version = '21.1.265'
     runs {
         client {
             client()
+            if (project.hasProperty('armorCheck')) {
+                systemProperty 'twffinalboss.knightBattle', 'true'
+                systemProperty 'twffinalboss.armorCheck', 'true'
+                environment 'ALSOFT_DRIVERS', 'null'
+                programArguments.addAll '--width', '1440', '--height', '900'
+            }
             ['knightSmoke','smokeClient','knightBattle','knightRange','knightCastle',
              'knightGpuCheck','knightRangeCheck','remixOverlay','remixProviderCheck','chunkBoundaryCheck','knightDemo','knightPilot','knightFinale'].each { flag ->
                 if (project.hasProperty(flag)) systemProperty 'twffinalboss.' + flag, 'true'
@@ -54,24 +62,29 @@ tasks.withType(JavaCompile).configureEach {
 }
 sourceSets.main.resources.srcDir 'src/boss/resources'
 apply from: 'gradle/remix-materials.gradle'
+apply from: 'gradle/armor-checks.gradle'
 apply from: 'gradle/relic-materials.gradle'
 
 def weapons = [
     lance: 'toll_lance', greatsword: 'hoof_greatsword', shield: 'mirror_buckler',
     crossbow: 'storm_crossbow', staff: 'eclipse_staff', bell: 'four_riders_bell'
 ]
-def titles = [zh_cn: '终钟遗兵', en_us: 'Relics of the Final Toll']
+def titles = [zh_cn: '终钟遗兵与遗甲', en_us: 'Relics of the Final Toll']
 def generatedLang = layout.buildDirectory.dir('generated/lootLang')
 def mergeLang = tasks.register('mergeWeaponLang') {
     inputs.files(fileTree('weapon-dev') { include '*/zh_cn.json', '*/en_us.json' })
 
     inputs.dir('boss-dev/garrison-lang')
+    inputs.dir('boss-dev/armor-lang')
     inputs.properties(titles)
     outputs.dir(generatedLang)
     doLast {
         titles.each { locale, title ->
             def entries = ['itemGroup.twffinalboss.relics': title]
             entries.putAll(new JsonSlurper().parse(file("boss-dev/garrison-lang/${locale}.json"), 'UTF-8'))
+            new JsonSlurper().parse(file("boss-dev/armor-lang/${locale}.json"), 'UTF-8').each { k, v ->
+                if (entries.put(k, v) != null) throw new GradleException("Duplicate armor translation ${k}")
+            }
             weapons.each { folder, id ->
                 def src = file("weapon-dev/${folder}/${locale}.json")
                 def part = new JsonSlurper().parse(src, 'UTF-8')
@@ -96,14 +109,14 @@ tasks.named('jar') {
 
 tasks.named('compileTestJava') { source file('weapon-dev/bell/BellGameTests.java') }
 tasks.withType(JavaExec).configureEach {
-    if (name == 'runClient' && (project.hasProperty('knightSmoke') ||
+    if (name == 'runClient' && (project.hasProperty('armorCheck') || project.hasProperty('knightSmoke') ||
             project.hasProperty('smokeClient') || project.hasProperty('knightRangeCheck') ||
             project.hasProperty('chunkBoundaryCheck'))) {
         doLast {
             def runDir = 'run-client' + (project.findProperty('instance') ?: '')
             def log = layout.buildDirectory.file(runDir + '/logs/latest.log').get().asFile
             def output = log.exists() ? log.getText('UTF-8') : ''
-            def checks = [knightSmoke: 'Knight client render completed',
+            def checks = [armorCheck: 'Armor client check passed', knightSmoke: 'Knight client render completed',
                     smokeClient: 'Relic client smoke check passed for 6 items',
                     knightRangeCheck: 'Knight range check passed',
                     chunkBoundaryCheck: 'Chunk boundary check passed',

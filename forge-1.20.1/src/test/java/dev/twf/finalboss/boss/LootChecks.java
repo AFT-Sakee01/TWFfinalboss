@@ -33,12 +33,12 @@ final class LootChecks {
                 treasure+=stack.getCount();
                 continue;
             }
-            h.assertTrue(stack.getCount()==1 && TwfFinalBoss.RELICS.stream().anyMatch(item->stack.is(item.get())),
+            h.assertTrue(stack.getCount()==1 && TwfFinalBoss.equipment().stream().anyMatch(item->stack.is(item.get())),
                     "Unexpected victory loot "+stack);
             count++;
         }
         h.assertTrue(empty ? count==0 && trophies==0 : count>=1 && count<=3 && trophies==1,
-                "Invalid chest at "+pos+": "+count+" weapons, "+trophies+" trophies");
+                "Invalid chest at "+pos+": "+count+" equipment, "+trophies+" trophies");
         boolean forest=BuiltInRegistries.ITEM.containsKey(ResourceLocation.fromNamespaceAndPath("twilightforest","fiery_ingot"));
         h.assertTrue(empty || !forest ? treasure==0 : treasure>=2 && treasure<=4,"Wrong bonus drops: "+treasure);
         return chest;

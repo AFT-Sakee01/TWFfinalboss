@@ -1,5 +1,8 @@
 package dev.twf.finalboss.boss;
 
+import dev.twf.finalboss.boss.armor.stars.StarCatch;
+import dev.twf.finalboss.boss.armor.stars.StarVolley;
+
 import java.util.*;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -14,6 +17,7 @@ final class ArrowBloom {
     private final ApocalypseKnight boss;
     private final int r;
     private final List<Fan> fans=new ArrayList<>(4);
+    private final StarVolley group=new StarVolley();
     private final Set<UUID> struck=new HashSet<>();
 
     ArrowBloom(ApocalypseKnight k) { boss=k; r=k.radius(); }
@@ -58,6 +62,7 @@ final class ArrowBloom {
             if(age==0) boss.sound(boss.origin(),SoundEvents.CROSSBOW_SHOOT,1.06f);
             int wing=wings(fans.size());
             var targets=boss.targets();
+            int shot=0;
             for(var fan:fans) {
                 Vec3 at=fan.at(), aim=fan.aim(), base=PatternGeometry.direction(at,aim);
                 boss.fx().shape(Fx.Kind.FEATHERS,at,aim,(wing<<8)|r,age);
@@ -67,14 +72,19 @@ final class ArrowBloom {
                     Vec3 dir=ray(base,r,j);
                     Vec3 a=at.add(dir.scale(max(0,age-1)*SPEED)), b=at.add(dir.scale(age*SPEED));
                     for(var p:targets) {
-                        if(!struck.contains(p.getUUID()) && PatternGeometry.segment(p.position(),a,b)<=.48) {
+                        if(struck.contains(p.getUUID())) continue;
+                        var watch=StarCatch.watch(p,boss);
+                        if(PatternGeometry.segment(p.position(),a,b)<=.48) {
                             struck.add(p.getUUID());
-                            boss.hurtPlayer(p,12);
-                        }
+                            if(watch!=null) watch.hit(group);
+                            boss.hurtProjectile(p,12);
+                        } else if(watch!=null) watch.flat(group,shot,a,b,.48,life-age);
                     }
+                    shot++;
                 }
             }
         }
+        if(age==life) group.finish();
         return t>=max(KnightOrbit.period(302,r),RELEASE+life+1);
     }
 }

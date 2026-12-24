@@ -1,5 +1,9 @@
 package dev.twf.finalboss.boss;
 
+import dev.twf.finalboss.boss.armor.stars.StarCatch;
+import dev.twf.finalboss.boss.armor.stars.StarWatch;
+import dev.twf.finalboss.boss.armor.stars.StarVolley;
+
 import java.util.*;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -110,12 +114,24 @@ final class AerialCast extends Cast {
     boolean struck(ServerPlayer p,int wave) {
         return (hits.getOrDefault(p.getUUID(),0)&(1<<wave))!=0;
     }
-    void hit(ServerPlayer p,int wave,float amount) {
+    private final Map<Integer,StarVolley> groups=new HashMap<>();
+    StarVolley group(int wave) { return groups.computeIfAbsent(wave,n->new StarVolley()); }
+    private Starfall.Pilot pilot(ServerPlayer p,int wave,Vec3 last,Vec3 now,double r) {
+        return new Starfall.Pilot(last,now,r,StarCatch.watch(p,boss),group(wave),rate(id));
+    }
+    void projectile(ServerPlayer p,int wave,float amount) { damage(p,wave,amount,true); }
+    void hit(ServerPlayer p,int wave,float amount) { damage(p,wave,amount,false); }
+
+    private void damage(ServerPlayer p,int wave,float amount,boolean projectile) {
         if(boss.inFinale()) return;
         int flags=hits.getOrDefault(p.getUUID(),0), bit=1<<wave;
         if((flags&bit)!=0) return;
         hits.put(p.getUUID(),flags|bit);
-        boss.hurtPlayer(p,amount);
+        // A body strike that shares the wave cap also vetoes a pending near miss.
+        var watch=StarCatch.watch(p,boss);
+        if(watch!=null) watch.hit(group(wave));
+        if(projectile) boss.hurtProjectile(p,amount);
+        else boss.hurtPlayer(p,amount);
     }
     private void sweep(Vec3 start,Vec3 end,double radius,int wave,float damage) {
         for(var p:boss.targets()) if(crosses(before(p),body(p),start,end,radius)) hit(p,wave,damage);
@@ -295,7 +311,8 @@ final class AerialCast extends Cast {
         if(age==salvo.flight.ticks)
             boss.airborne.launch(this,null,wave,damage,salvo.color(rgb)>>>24,salvo.from,salvo.target);
         for(var p:boss.targets())
-            if(salvo.intersects(before(p),body(p),age)) hit(p,wave,damage);
+            if(!struck(p,wave) && salvo.intersects(before(p),body(p),age,
+                    StarCatch.watch(p,boss),group(wave),rate(id))) projectile(p,wave,damage);
     }
 
     private void charge(int tick,int wave,boolean last) {
@@ -381,10 +398,11 @@ final class AerialCast extends Cast {
         if(tick>=30) for(var p:boss.targets()) {
             if(struck(p,wave)) continue;
             Vec3 last=before(p), now=body(p), d=last.subtract(a), e=now.subtract(b);
-            if(!clock && crosses(new Vec3(d.dot(dir),d.y,0),new Vec3(e.dot(dir),e.y,0),Vec3.ZERO,Vec3.ZERO,1.6)
-                    || min(abs(d.dot(dir)),abs(e.dot(dir)))<=4+now.distanceTo(last)
-                    && Starfall.weave(a,b,wave,tick,new Starfall.Pilot(last,now,Starfall.THREAD_HIT)))
-                hit(p,wave,clock?22:20);
+            if(!clock && crosses(new Vec3(d.dot(dir),d.y,0),new Vec3(e.dot(dir),e.y,0),Vec3.ZERO,Vec3.ZERO,1.6))
+                hit(p,wave,20);
+            else if(min(abs(d.dot(dir)),abs(e.dot(dir)))<=4+StarWatch.MARGIN+now.distanceTo(last)
+                    && Starfall.weave(a,b,wave,tick,pilot(p,wave,last,now,Starfall.THREAD_HIT)))
+                projectile(p,wave,clock?22:20);
         }
         if(tick==58) {
             boss.airborne.launch(this,null,wave,clock?22:20,0,a,b);
@@ -428,9 +446,9 @@ final class AerialCast extends Cast {
                 view.shape(Fx.Kind.SKY_GATE,ray.from,ray.to,MINT,finish-tick);
             if(tick<Starfall.ARM || struck(p,wave)) continue;
             // The shell is hollow. Never treat a missed bullet as a hit on a solid wall.
-            if(dist+now.distanceTo(last)+Starfall.HIT<Starfall.radius(twin,0,tick)*.945) continue;
-            if(Starfall.shell(ray.from,ray.to,twin,wave,tick,new Starfall.Pilot(last,now,Starfall.HIT)))
-                hit(p,wave,twin?18:14);
+            if(dist+now.distanceTo(last)+Starfall.HIT+StarWatch.MARGIN<Starfall.radius(twin,0,tick)*.945) continue;
+            if(Starfall.shell(ray.from,ray.to,twin,wave,tick,pilot(p,wave,last,now,Starfall.HIT)))
+                projectile(p,wave,twin?18:14);
         }
     }
 
@@ -581,9 +599,9 @@ final class AerialCast extends Cast {
             int wave=t<=first?0:1;
             if(t>=Starfall.ARM && !struck(p,wave)) {
                 Vec3 last=before(p), now=body(p);
-                if(abs(distance-radius)<=1.6+last.distanceTo(now)
-                        && Starfall.belts(center,route.to,finalBell,t,new Starfall.Pilot(last,now,1.16)))
-                    hit(p,wave,finalBell?28:22);
+                if(abs(distance-radius)<=1.6+StarWatch.MARGIN+last.distanceTo(now)
+                        && Starfall.belts(center,route.to,finalBell,t,pilot(p,wave,last,now,1.16)))
+                    projectile(p,wave,finalBell?28:22);
             }
             view.shape(Fx.Kind.SKY_SPHERE,center,null,color,radius);
             view.shape(Fx.Kind.SKY_SPHERE,center,null,inside?LILAC:color,
@@ -599,6 +617,7 @@ final class AerialCast extends Cast {
                 if(inside?distance>radius:distance<=radius) hit(p,t==first?0:1,finalBell?28:22);
             }
         }
+        if(t==first) group(0).finish();
         if(t==end) release(boss.origin());
     }
 }

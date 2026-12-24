@@ -1,5 +1,8 @@
 package dev.twf.finalboss.boss;
 
+import dev.twf.finalboss.boss.armor.stars.StarCatch;
+import dev.twf.finalboss.boss.armor.stars.StarVolley;
+
 import dev.twf.finalboss.TwfFinalBoss;
 import dev.twf.finalboss.combat.WeaponCombat;
 import java.util.ArrayList;
@@ -42,10 +45,10 @@ final class RelicReprisal {
         for(var fan:List.copyOf(fans)) {
             if(fan.step(boss)) {
                 fans.remove(fan);
-            } else if(fan.hit()) {
+            } else if(fan.hit(boss)) {
                 fans.remove(fan);
                 Fx.of(fan.player).burst(fan.player.getBoundingBox().getCenter(),WHITE);
-                boss.hurtPlayer(fan.player,8);
+                boss.hurtProjectile(fan.player,8);
                 if(!boss.isAlive() || fans.isEmpty()) return;
             }
         }
@@ -60,6 +63,7 @@ final class RelicReprisal {
     private static final class Fan {
         final ServerPlayer player;
         final Vec3 origin;
+        final StarVolley group=new StarVolley();
         final Vec3[] steps=new Vec3[5];
         final int duration;
         int age=-WINDUP;
@@ -87,13 +91,23 @@ final class RelicReprisal {
             return false;
         }
 
-        boolean hit() {
+        boolean hit(ApocalypseKnight boss) {
             if(age<=0) return false;
+            var watch=StarCatch.watch(player,boss);
             var box=player.getBoundingBox().inflate(.23);
-            for(Vec3 step:steps) {
-                Vec3 a=origin.add(step.scale(age-1));
-                if(box.contains(a) || box.clip(a,a.add(step)).isPresent()) return true;
+            for(int i=0;i<steps.length;i++) {
+                Vec3 step=steps[i], a=origin.add(step.scale(age-1)), b=a.add(step);
+                if(box.contains(a) || box.clip(a,b).isPresent()) {
+                    if(watch!=null) watch.hit(group);
+                    group.finish();
+                    return true;
+                }
+                if(watch!=null) {
+                    watch.box(group,i,box,a,b);
+                    watch.straightBox(box,b,step,duration-age,null);
+                }
             }
+            if(age==duration) group.finish();
             return false;
         }
     }

@@ -162,7 +162,7 @@ final class GarrisonSeals {
     static void hint(ServerPlayer player,GarrisonData data) {
         if(!(player.pick(5,0,false) instanceof BlockHitResult b) || b.getType()!=HitResult.Type.BLOCK) return;
         var color=field(player.serverLevel(),b.getBlockPos());
-        if(color==null) return;
+        if(color==null || TowerEvents.castleClosed(player.serverLevel(),b.getBlockPos())) return;
         var post=matching(data,b.getBlockPos(),color);
         if(post==null || post.waiting) return;
         var site=post.site;
@@ -208,7 +208,7 @@ final class GarrisonSeals {
         var pos=event.getPos();
         if(!pos.closerToCenterThan(p.getEyePosition(),6) || !level.hasChunkAt(pos)) return;
         GarrisonKind color=field(level,pos);
-        if(color==null) return;
+        if(color==null || TowerEvents.castleClosed(level,pos)) return;
         var data=GarrisonData.get(level);
         var post=matching(data,pos,color);
         if(post==null && GarrisonSpawns.allowed(p) && level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) {

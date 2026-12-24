@@ -34,6 +34,8 @@ import net.minecraftforge.fml.common.Mod;
 public final class TowerEvents {
     private static final int LAST_SKILL=712;
     private static final String BRIEFING="集结期间可用 /twfboss leave 离场。";
+    private static final String RUINED="这座堡垒已成废墟。请前往另一座最终城堡的主塔挑战天启骑士。";
+    private static final String REPAIRING="堡垒正在重建，请等主塔修复后再来挑战。";
     // Server-thread membership survives a change of position. Do not search nearby chunks
     // for the boss after a pearl, portal or command has already moved its owner.
     private static final Map<ServerPlayer,ApocalypseKnight> ACTIVE=new IdentityHashMap<>();
@@ -129,7 +131,7 @@ public final class TowerEvents {
                 .then(Commands.literal("join").executes(c->join(c.getSource().getPlayerOrException())))
                 .then(Commands.literal("leave").executes(c->leave(c.getSource().getPlayerOrException())))
                 .then(Commands.literal("reward").executes(c->Victory.menu(c.getSource().getPlayerOrException()))
-                        .then(Commands.argument("number",IntegerArgumentType.integer(1,6))
+                        .then(Commands.argument("number",IntegerArgumentType.integer(1,TwfFinalBoss.equipment().size()))
                                 .executes(c->Victory.claim(c.getSource().getPlayerOrException(),IntegerArgumentType.getInteger(c,"number"))))));
     }
     private static ApocalypseKnight nearest(ServerLevel level,Vec3 pos,double distance) {
@@ -144,7 +146,16 @@ public final class TowerEvents {
     }
     static boolean inFight(ServerPlayer p) { return ACTIVE.containsKey(p); }
     private static int fail(ServerPlayer p,String msg) { p.sendSystemMessage(Component.literal("§e"+msg)); return 0; }
+    static boolean castleClosed(ServerLevel level,BlockPos pos) {
+        return CastleRuin.spent(level,pos) || CastleRuin.repairing(level,pos);
+    }
+    private static boolean blocked(ServerPlayer p,BlockPos pos) {
+        if(!castleClosed(p.serverLevel(),pos)) return false;
+        fail(p,CastleRuin.spent(p.serverLevel(),pos)?RUINED:REPAIRING);
+        return true;
+    }
     private static int join(ServerPlayer p) {
+        if(blocked(p,p.blockPosition())) return 0;
         var k=nearest(p.serverLevel(),p.position(),56);
         if (k==null || !k.arena.managed || k.countdown<=0 || inFight(p) || !p.onGround() || !k.join(p))
             return fail(p,"请在集结结束前站到主塔附近的地面再加入。");
@@ -185,6 +196,7 @@ public final class TowerEvents {
         }
         boolean demo=targets || barrage || show || orbit || action.equals("demo") || action.equals("finale");
         if(!demo && !action.equals("open") && !action.equals("join")) return fail(p,"先用 /twfboss range 开启靶场。");
+        if(blocked(p,p.blockPosition())) return 0;
         if((!p.onGround() && !(demo && p.isCreative() && p.getAbilities().flying)) || !p.isAlive() || p.isSpectator())
             return fail(p,"请先站稳再进入靶场。");
         var level=p.serverLevel();
@@ -222,6 +234,9 @@ public final class TowerEvents {
         if (drill==null || drill.page()==5)
             return fail(p,"可用招式 1～19、101、104、107、108、200～207、301～306、601～604、606～610、701～704、706～712。");
         ServerLevel level=p.serverLevel();
+        // After the masonry vanishes, castleAt can miss the roof. Never fall
+        // through to a temporary command arena on top of the same ruins.
+        if(blocked(p,p.blockPosition()) || gazebo!=null && blocked(p,gazebo)) return 0;
         if (p.isSpectator() || !p.isAlive() || !p.onGround()) return fail(p,"请站到地面再开启战斗。");
         if (inFight(p)) return fail(p,"已在战斗中。");
         if (nearest(level,p.position(),95)!=null) return join(p);
@@ -261,7 +276,11 @@ public final class TowerEvents {
     @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent e) {
         if (e.getEntity() instanceof ServerPlayer p) {
             var k=ACTIVE.get(p);
-            if (k!=null) withdraw(p,k);
+            if (k!=null) {
+                var arena=k.arena;
+                withdraw(p,k);
+                if(arena!=null) arena.rememberRuinExit(p);
+            }
         }
     }
     @SubscribeEvent public static void stopping(ServerStoppingEvent e) {

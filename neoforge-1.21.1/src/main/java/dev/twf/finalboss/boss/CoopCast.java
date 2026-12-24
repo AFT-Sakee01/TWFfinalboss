@@ -1,5 +1,7 @@
 package dev.twf.finalboss.boss;
 
+import dev.twf.finalboss.boss.armor.stars.StarCatch;
+
 import static dev.twf.finalboss.boss.CoopRules.*;
 
 import java.util.HashMap;
@@ -323,8 +325,20 @@ final class CoopCast extends Cast {
                 double before=z+PatternGeometry.wallTravel(r,SpearFlight.OPENING,n-80);
                 double now=z+PatternGeometry.wallTravel(r,SpearFlight.OPENING,n-79);
                 for (var p : groups.getOrDefault(0,List.of())) {
-                    if (PatternGeometry.swept(p.getZ()-center.z,before,now,.5) && (!unlocked || Math.abs(p.getX()-gap)>2)
-                            && spears.add(p.getUUID())) harm(p,0,PatternCast.WALL_DAMAGE);
+                    if(spears.contains(p.getUUID())) continue;
+                    boolean inGap=unlocked && Math.abs(p.getX()-gap)<=2;
+                    var group=OuterSpears.group(spears);
+                    var watch=StarCatch.watch(p,boss);
+                    if(PatternGeometry.swept(p.getZ()-center.z,before,now,.5) && !inGap && spears.add(p.getUUID())) {
+                        if(p.isAlive() && boss.siteOf(p)==0) {
+                            if(watch!=null && group!=null) watch.hit(group);
+                            boss.hurtProjectile(p,PatternCast.WALL_DAMAGE);
+                        }
+                    } else if(watch!=null) {
+                        double x=inGap?gap+Math.copySign(2,p.getX()-gap):p.getX();
+                        watch.rack(group,0,new Vec3(x,center.y,center.z+before),new Vec3(x,center.y,center.z+now),
+                                80+SpearFlight.OPENING-n-1);
+                    }
                 }
             }
             if (n>=110) finish();

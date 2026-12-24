@@ -56,8 +56,9 @@ public final class KnightBattleSmoke {
     private static final boolean SHOWCASE = WORLD || PANORAMA || IMPACT || CASTLE && Boolean.getBoolean("twffinalboss.knightShowcase");
     private static volatile KnightShowcase showcase;
     private static volatile GarrisonClientSmoke garrison;
+    private static volatile CastleRuinSmoke ruin;
     private static final ResourceKey<Level> TWILIGHT=ResourceKey.create(Registries.DIMENSION,tf("twilight_forest"));
-    private enum Stage { MENU, LOAD, TRAVEL, RANGE, SHOW, GARRISON, START, AIR, LAND, STOP, WAIT, DONE }
+    private enum Stage { MENU, LOAD, TRAVEL, RANGE, SHOW, GARRISON, RUIN, START, AIR, LAND, STOP, WAIT, DONE }
     private static Stage stage = Stage.MENU;
     private static long started;
     private static String world;
@@ -194,7 +195,16 @@ public final class KnightBattleSmoke {
             if (!ownWorld(mc)) throw new IllegalStateException("Unexpected save path");
             entered=true;
             if (mc.screen instanceof PauseScreen) mc.setScreen(null);
+            if (Boolean.getBoolean("twffinalboss.armorCheck")) {
+                if (dev.twf.finalboss.boss.armor.ArmorClientCheck.tick(mc)) close(mc);
+                return;
+            }
             if (CASTLE && stage!=Stage.LOAD && (gazebo==null || !mc.level.dimension().equals(TWILIGHT))) return;
+            if (stage==Stage.RUIN) {
+                ruin.view(mc);
+                if (ruin.done) { ruin.finish(); close(mc); }
+                return;
+            }
             if (stage==Stage.RANGE) {
                 if (range.tick(mc)) {
                     if (KnightRangeDemo.CHECK) close(mc);
@@ -249,6 +259,11 @@ public final class KnightBattleSmoke {
                     stage=Stage.SHOW;
                     return;
                 }
+                if (CASTLE && "1".equals(System.getenv("TWF_RUIN_CHECK"))) {
+                    ruin=new CastleRuinSmoke(mc.player.getUUID(),gazebo,deck);
+                    stage=Stage.RUIN;
+                    return;
+                }
                 previous=Fx.receive;
                 Fx.receive=frame -> {
                     previous.accept(frame);
@@ -298,6 +313,11 @@ public final class KnightBattleSmoke {
 
     @SubscribeEvent
     public static void rangeFrame(TickEvent.RenderTickEvent e) {
+        if(stage==Stage.RUIN && e.phase==TickEvent.Phase.END && failure==null && ownWorld(Minecraft.getInstance())) {
+            try { ruin.frame(Minecraft.getInstance()); }
+            catch(IOException ex) { failure="Ruin film: "+ex; }
+            return;
+        }
         if (stage!=Stage.RANGE || !KnightRangeDemo.CHECK || e.phase!=TickEvent.Phase.END || failure!=null) return;
         var mc=Minecraft.getInstance();
         if (mc.player==null || mc.level==null || mc.getOverlay()!=null || !ownWorld(mc)) return;
@@ -310,6 +330,14 @@ public final class KnightBattleSmoke {
 
     @SubscribeEvent
     public static void timer(TickEvent.ServerTickEvent e) {
+        var check=ruin;
+        if (check!=null && failure==null && !check.done && e.phase==TickEvent.Phase.END && ownWorld(e.getServer())) {
+            try { check.tick(e.getServer()); }
+            catch (RuntimeException ex) {
+                LogUtils.getLogger().error("Castle ruin check failed",ex);
+                failure="Castle ruin: "+ex;
+            }
+        }
         var shots=garrison;
         if (shots!=null && e.phase==TickEvent.Phase.END) shots.serverTick(e.getServer());
         var session=showcase;
@@ -371,6 +399,7 @@ public final class KnightBattleSmoke {
 
     private static void close(Minecraft mc) {
         stage=Stage.DONE;
+        ruin=null;
         garrison=null;
         if (showcase!=null) {
             var session=showcase;

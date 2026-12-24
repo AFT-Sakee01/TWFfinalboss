@@ -9,7 +9,11 @@
         { "type": "minecraft:item", "name": "twffinalboss:mirror_buckler" },
         { "type": "minecraft:item", "name": "twffinalboss:storm_crossbow" },
         { "type": "minecraft:item", "name": "twffinalboss:eclipse_staff" },
-        { "type": "minecraft:item", "name": "twffinalboss:four_riders_bell" }
+        { "type": "minecraft:item", "name": "twffinalboss:four_riders_bell" },
+        { "type": "minecraft:item", "name": "twffinalboss:starbound_helmet" },
+        { "type": "minecraft:item", "name": "twffinalboss:sundered_bell_chestplate" },
+        { "type": "minecraft:item", "name": "twffinalboss:stormstride_leggings" },
+        { "type": "minecraft:item", "name": "twffinalboss:thorncrown_boots" }
       ]
     }
   ]

@@ -1,5 +1,8 @@
 package dev.twf.finalboss.boss;
 
+import dev.twf.finalboss.boss.armor.stars.StarWatch;
+import dev.twf.finalboss.boss.armor.stars.StarVolley;
+
 import java.util.ArrayList;
 import net.minecraft.world.phys.Vec3;
 
@@ -63,7 +66,7 @@ final class LastPatrol {
         return pick;
     }
 
-    private void launch(int tick,int horse,Vec3 target,boolean blue) {
+    private void launch(int tick,int horse,Vec3 target,boolean blue,StarVolley group) {
         boolean hard=tick>=400;
         Vec3 origin=muzzle(crown,horse,tick), d=target.subtract(origin);
         // Time of flight grows with distance. Cap it for pilots in distant
@@ -73,7 +76,7 @@ final class LastPatrol {
         if(!blue) {
             // Pitch up out of the saddle, then turn toward the moving pilot.
             Vec3 v=d.add(0,5,0).normalize().scale(d.length()/travel);
-            flying.add(new Missile(origin,v,key,travel,false));
+            flying.add(new Missile(origin,v,key,travel,false,group));
             return;
         }
         // Aim once. Cut across the predicted path at several different heights
@@ -87,7 +90,7 @@ final class LastPatrol {
             Vec3 wing=side.scale(cos(a)*offset).add(up.scale(sin(a)*offset));
             int arrival=travel+(j%2==0?j:-j);
             Vec3 v=d.add(wing).scale(1./arrival).add(lead);
-            flying.add(new Missile(origin,v,key|j,arrival,true));
+            flying.add(new Missile(origin,v,key|j,arrival,true,group));
         }
     }
 
@@ -97,7 +100,10 @@ final class LastPatrol {
         Vec3 position, v;
         boolean coasting;
 
-        Missile(Vec3 origin,Vec3 velocity,int id,int travel,boolean blue) {
+        final StarVolley group;
+        Missile(Vec3 origin,Vec3 velocity,int id,int travel,boolean blue,StarVolley group) {
+            this.group=group;
+            group.attach();
             position=origin;
             v=velocity;
             this.id=id;
@@ -128,21 +134,25 @@ final class LastPatrol {
         }
     }
 
-    int step(Fx fx,Vec3 before,Vec3 now,int tick) {
-        return advance(fx::shape,before,now,tick);
+    int step(Fx fx,Vec3 before,Vec3 now,int tick,StarWatch watch) {
+        return advance(fx::shape,before,now,tick,watch);
     }
 
     interface Trail { void emit(Fx.Kind kind,Vec3 a,Vec3 b,int id,double age); }
 
     int advance(Trail trail,Vec3 before,Vec3 now,int tick) {
+        return advance(trail,before,now,tick,null);
+    }
+    private int advance(Trail trail,Vec3 before,Vec3 now,int tick,StarWatch watch) {
         if(tick<0 || tick>=LastSky.END) return 0;
         Vec3 motion=now.subtract(before);
         velocity=motion.lengthSqr()>4?Vec3.ZERO:velocity.lerp(motion,.52);
         for(int i=0;i<FIRE.length;i++) if(tick==FIRE[i]) {
             int horse=rider(now,tick,-1);
             boolean blue=(i&1)!=0;
-            launch(tick,horse,now,blue);
-            if(!blue && tick>=400) launch(tick,rider(now,tick,horse),now,false);
+            var group=new StarVolley();
+            launch(tick,horse,now,blue,group);
+            if(!blue && tick>=400) launch(tick,rider(now,tick,horse),now,false,group);
         }
         boolean hit=false;
         for(var it=flying.iterator();it.hasNext();) {
@@ -155,8 +165,17 @@ final class LastPatrol {
                     a,m.position,m.id,m.coasting?-age:age);
             if(AerialCast.crosses(before,now,a,m.position,HIT)) {
                 hit=true;
+                if(watch!=null) watch.hit(m.group);
+                m.group.release();
                 it.remove();
-            } else if(age>=m.travel+15) it.remove();
+            } else {
+                int left=min(m.travel+15-age,LastSky.END-tick-1);
+                if(watch!=null) {
+                    watch.sphere(m.group,m.id,before,now,a,m.position,HIT);
+                    watch.line(m.position,m.v,now,HIT,left,null);
+                }
+                if(left<=0) { m.group.release(); it.remove(); }
+            }
         }
         return hit?(tick>=400?18:14):0;
     }

@@ -1,5 +1,8 @@
 package dev.twf.finalboss.boss;
 
+import dev.twf.finalboss.boss.armor.stars.StarWatch;
+import dev.twf.finalboss.boss.armor.stars.StarVolley;
+
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.world.phys.Vec3;
@@ -81,18 +84,29 @@ final class CometVolley {
     }
 
     boolean intersects(Vec3 prev,Vec3 now,int age) {
+        return intersects(prev,now,age,null,null,1);
+    }
+    boolean intersects(Vec3 prev,Vec3 now,int age,StarWatch watch,StarVolley group,double rate) {
         // Axial motion is linear. Reject ranks that cannot yet reach this pilot
         // before evaluating the curved part of each shot's path.
         double d0=progress(age-1)-prev.subtract(target).dot(axis);
         double d1=progress(age)-now.subtract(target).dot(axis);
-        double minDelay=min(d0,d1)-flight.hitRadius, maxDelay=max(d0,d1)+flight.hitRadius;
+        double pad=flight.hitRadius+(watch==null?0:StarWatch.MARGIN);
+        double minDelay=min(d0,d1)-pad, maxDelay=max(d0,d1)+pad;
         Vec3[] pilot={prev,prev.lerp(now,1/3.),prev.lerp(now,2/3.),now};
+        int index=0;
         for(Shot shot:flight.shots) {
+            index++;
             if(shot.delay<minDelay || shot.delay>maxDelay) continue;
             Vec3 a=point(shot,age-1);
             for(int i=0;i<3;i++) {
                 Vec3 b=point(shot,age-1+(i+1)/3.);
                 if(AerialCast.crosses(pilot[i],pilot[i+1],a,b,flight.hitRadius)) return true;
+                if(watch!=null) {
+                    watch.sphere(group,index,pilot[i],pilot[i+1],a,b,flight.hitRadius);
+                    if(i==2) watch.line(b,b.subtract(a).scale(3*rate),now,flight.hitRadius,
+                            (flight.ticks-age)/rate,null);
+                }
                 a=b;
             }
         }

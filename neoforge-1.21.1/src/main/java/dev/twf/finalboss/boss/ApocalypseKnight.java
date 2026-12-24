@@ -147,6 +147,11 @@ public final class ApocalypseKnight extends PathfinderMob implements Enemy, Weap
     @Override public boolean canBeAffected(net.minecraft.world.effect.MobEffectInstance effect) { return false; }
     @Override public Component getTypeName() { return Component.literal("天启骑士"); }
 
+    public boolean armorPractice() { return training || range!=null; }
+    public static boolean armorPractice(ServerPlayer p) {
+        var knight=TowerEvents.current(p);
+        return knight!=null && knight.armorPractice();
+    }
     boolean demo() { return range!=null && range.demo(); }
     boolean airBattle() { return range==null ? rotation.phase>=4 : range.airPractice(); }
     void closeIn() { pursuit.closeIn(this,focus().position()); }
@@ -955,12 +960,15 @@ public final class ApocalypseKnight extends PathfinderMob implements Enemy, Weap
         if (getHealth()<=0) die(damageSources().playerAttack(p));
     }
     void hurtPlayer(ServerPlayer p,float amount) {
-        applyPlayerDamage(p,amount*KnightConfig.DAMAGE.get().floatValue(),true);
+        applyPlayerDamage(p,amount*KnightConfig.DAMAGE.get().floatValue(),true,false);
+    }
+    void hurtProjectile(ServerPlayer p,float amount) {
+        applyPlayerDamage(p,amount*KnightConfig.DAMAGE.get().floatValue(),true,true);
     }
     void hurtByField(ServerPlayer p,float damage) {
-        applyPlayerDamage(p,damage,false);
+        applyPlayerDamage(p,damage,false,false);
     }
-    private void applyPlayerDamage(ServerPlayer p,float damage,boolean scaleDifficulty) {
+    private void applyPlayerDamage(ServerPlayer p,float damage,boolean scaleDifficulty,boolean projectile) {
         if (closed || p.level()!=level() || !p.isAlive() || p.isSpectator()) return;
         if (range!=null) {
             if(showing()) range.program.contact(p,damage);
@@ -968,7 +976,8 @@ public final class ApocalypseKnight extends PathfinderMob implements Enemy, Weap
             return;
         }
         if (p.isCreative()) return;
-        DamageSource hit=new DamageSource(damageSources().mobAttack(this).typeHolder(),this) {
+        class KnightHit extends DamageSource {
+            KnightHit() { super(ApocalypseKnight.this.damageSources().mobAttack(ApocalypseKnight.this).typeHolder(),ApocalypseKnight.this); }
             // Keep vanilla armour and resistance. Only ordinary attacks scale with difficulty.
             @Override public boolean scalesWithDifficulty() {
                 return scaleDifficulty && super.scalesWithDifficulty();
@@ -976,9 +985,12 @@ public final class ApocalypseKnight extends PathfinderMob implements Enemy, Weap
             @Override public boolean is(net.minecraft.tags.TagKey<DamageType> tag) {
                 return tag==DamageTypeTags.BYPASSES_COOLDOWN || tag==DamageTypeTags.BYPASSES_SHIELD || super.is(tag);
             }
-        };
+        }
+        class FieldHit extends KnightHit implements dev.twf.finalboss.boss.armor.ArmorGear.Unwardable {}
+        DamageSource hit=scaleDifficulty ? new KnightHit() : new FieldHit();
         Vec3 before=p.getDeltaMovement();
-        p.hurt(hit,damage);
+        if(projectile) dev.twf.finalboss.boss.armor.stars.StarCatch.hurt(p,hit,damage);
+        else p.hurt(hit,damage);
         p.setDeltaMovement(before);
         p.hurtMarked=true;
     }

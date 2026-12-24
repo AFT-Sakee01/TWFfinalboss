@@ -48,7 +48,7 @@ final class GarrisonSites {
         return level.hasChunksAt(b.minX(),b.minZ(),b.maxX(),b.maxZ());
     }
     List<GarrisonSite> survey() {
-        if(roof==null) return List.of();
+        if(roof==null || TowerEvents.castleClosed(level,roof)) return List.of();
         var ruins=parts.stream().filter(p->p.type.equals("tffcdamt") || p.type.equals("tffcwrt")).toList();
         boolean dungeon=parts.stream().anyMatch(p->p.type.startsWith("tffcdun") && near(p));
         if(dungeon || parts.stream().anyMatch(p->p.type.equals("tffcmain") && near(p))) seals(dungeon);

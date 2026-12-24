@@ -96,17 +96,23 @@ public final class EncounterTests {
             LootChecks.chest(h,arena);
             h.assertTrue(chest.getLootTable()==null,"Loot table not consumed");
             int[] rolls=new int[4];
-            for(int seed=1;seed<=512;seed++) {
+            var singles=new HashSet<ResourceLocation>();
+            var multiples=new HashSet<ResourceLocation>();
+            for(int seed=1;seed<=1024;seed++) {
                 chest.clearContent();
                 chest.setLootTable(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,ResourceLocation.fromNamespaceAndPath(TwfFinalBoss.ID,"chests/apocalypse_knight")),seed);
                 LootChecks.chest(h,arena);
-                int n=0;
+                var equipment=new ArrayList<ResourceLocation>();
                 for(int i=0;i<chest.getContainerSize();i++) {
                     var stack=chest.getItem(i);
-                    if(TwfFinalBoss.RELICS.stream().anyMatch(item->stack.is(item.get()))) n++;
+                    if(TwfFinalBoss.equipment().stream().anyMatch(item->stack.is(item.get())))
+                        equipment.add(BuiltInRegistries.ITEM.getKey(stack.getItem()));
                 }
-                rolls[n]++;
+                rolls[equipment.size()]++;
+                (equipment.size()==1 ? singles : multiples).addAll(equipment);
             }
+            h.assertTrue(singles.size()==10 && singles.equals(multiples),
+                    "Incomplete chest pools: singles="+singles+", multiples="+multiples);
             h.assertTrue(rolls[1]>rolls[2] && rolls[2]>rolls[3] && rolls[3]>0,
                     "Missing or misweighted bonus rolls "+Arrays.toString(rolls));
             var trophy=KnightRegistry.TROPHY_BLOCK.get().defaultBlockState();
@@ -446,6 +452,17 @@ public final class EncounterTests {
                 "Legacy first victory consumed fragments");
         h.assertTrue(Victory.claim(p,2)==1 && account.getInt("fragments")==1 && Victory.claim(p,3)==0,
                 "Legacy fragments were lost or spent twice");
+        account.putInt("fragments",8);
+        h.assertTrue(Victory.claim(p,11)==0 && account.getInt("fragments")==8,"Invalid choice charged fragments");
+        var source=p.createCommandSourceStack().withSuppressedOutput();
+        var armor=List.of("starbound_helmet","sundered_bell_chestplate","stormstride_leggings","thorncrown_boots");
+        for(int i=0;i<armor.size();i++) {
+            h.getLevel().getServer().getCommands().performPrefixedCommand(source,"twfboss reward "+(7+i));
+            var item=BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath(TwfFinalBoss.ID,armor.get(i)));
+            h.assertTrue(p.getInventory().countItem(item)==1 && account.getInt("fragments")==6-2*i,
+                    "Wrong legacy reward or cost for "+armor.get(i));
+        }
+        h.assertTrue(Victory.claim(p,10)==0,"Duplicate armor claim");
         h.succeed();
     }
 }

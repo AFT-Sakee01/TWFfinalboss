@@ -34,6 +34,11 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid = "twffinalboss")
 public final class BucklerThrows {
+    // The standalone relics build has no encounter or armor classes.
+    private static java.util.function.Consumer<ServerPlayer> onPerfect = player -> {};
+    public static void onPerfectCatch(java.util.function.Consumer<ServerPlayer> hook) {
+        onPerfect = hook;
+    }
     private static final Map<UUID, BucklerThrows> ACTIVE = new HashMap<>();
     // Native ItemCooldowns would also suppress normal blocking and the catch input.
     private static final String READY = "twffinalboss:mirror_buckler_ready";
@@ -136,6 +141,7 @@ public final class BucklerThrows {
             if (perfect) {
                 owner.getPersistentData().putLong(READY, launched + BucklerFlight.COOLDOWN - BucklerFlight.REFUND);
                 fan = new MoonFan(muzzle, look);
+                onPerfect.accept(owner);
                 sound(muzzle, SoundEvents.CHAIN_HIT, 1.65F);
                 sound(muzzle, SoundEvents.PLAYER_ATTACK_SWEEP, 1.46F);
                 owner.displayClientMessage(Component.translatable(MirrorBucklerItem.KEY + ".perfect"), true);

@@ -21,7 +21,7 @@ public enum RelicRewards {
     }
 
     public Optional<ItemStack> selection(ResourceLocation choice) {
-        return TwfFinalBoss.RELICS.stream()
+        return TwfFinalBoss.equipment().stream()
                 .filter(item -> item.getId().equals(choice))
                 .findFirst()
                 .map(item -> new ItemStack(item.get()));

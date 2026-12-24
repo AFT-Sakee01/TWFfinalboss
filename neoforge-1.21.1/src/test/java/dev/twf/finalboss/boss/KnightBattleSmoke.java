@@ -201,6 +201,10 @@ public final class KnightBattleSmoke {
             if (!ownWorld(mc)) throw new IllegalStateException("Unexpected save path");
             entered=true;
             if (mc.screen instanceof PauseScreen) mc.setScreen(null);
+            if (Boolean.getBoolean("twffinalboss.armorCheck")) {
+                if (dev.twf.finalboss.boss.armor.ArmorClientCheck.tick(mc)) close(mc);
+                return;
+            }
             if (CASTLE && stage!=Stage.LOAD && (gazebo==null || !mc.level.dimension().equals(TWILIGHT))) return;
             if (stage==Stage.RANGE) {
                 if (range.tick(mc)) {

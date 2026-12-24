@@ -1,5 +1,8 @@
 package dev.twf.finalboss.boss;
 
+import dev.twf.finalboss.boss.armor.stars.StarCatch;
+import dev.twf.finalboss.boss.armor.stars.StarVolley;
+
 import static dev.twf.finalboss.boss.PatternGeometry.*;
 import static java.lang.Math.PI;
 
@@ -127,11 +130,20 @@ final class PatternCast extends Cast {
     }
 
     private void hit(ServerPlayer p, int group, int damage) {
+        hit(p,group,damage,null);
+    }
+
+    private void hit(ServerPlayer p,int group,int damage,StarVolley volley) {
         int bit = 1 << group;
         int mask = contacts.getOrDefault(p.getUUID(), 0);
         if ((mask & bit) == 0 && damage > 0) {
             contacts.put(p.getUUID(), mask | bit);
-            boss.hurtPlayer(p, damage);
+            if(volley==null) boss.hurtPlayer(p,damage);
+            else {
+                var watch=StarCatch.watch(p,boss);
+                if(watch!=null) watch.hit(volley);
+                boss.hurtProjectile(p,damage);
+            }
         }
     }
 
@@ -191,8 +203,19 @@ final class PatternCast extends Cast {
             for (ServerPlayer p:boss.targets()) {
                 Vec3 d=p.position().subtract(center);
                 double lane=second?d.z:d.x;
-                if (low && d.y>.45 || open(lane,openings,half) || mutable && gate.extra(lane)) continue;
-                if (swept(second?-d.x:d.z,prev,pos,.5) && struck.add(p.getUUID())) hit(p,pass,low?16:WALL_DAMAGE);
+                if (low && d.y>.45 || mutable && gate.extra(lane) || struck.contains(p.getUUID())) continue;
+                boolean gap=open(lane,openings,half);
+                var group=low?null:OuterSpears.group(struck);
+                if (!gap && swept(second?-d.x:d.z,prev,pos,.5) && struck.add(p.getUUID()))
+                    hit(p,pass,low?16:WALL_DAMAGE,group);
+                else if(group!=null) {
+                    var watch=StarCatch.watch(p,boss);
+                    if(watch==null) continue;
+                    double side=lane;
+                    for(double x:openings) if(Math.abs(lane-x)<=half) side=x+Math.copySign(half,lane-x);
+                    if(!mutable || !gate.extra(side))
+                        watch.rack(group,trailing?1:0,point(second,side,prev),point(second,side,pos),duration-elapsed-1);
+                }
             }
         }
 
@@ -207,7 +230,7 @@ final class PatternCast extends Cast {
                 fly(center.add(radial((turn-1)*PI/2,r+12)).add(0,10,0));
             }
             if (age==0) {
-                struck=new java.util.HashSet<>();
+                struck=new OuterSpears.Contacts();
                 if(!low && boss.arena.natural && r==TowerArena.MAIN_RADIUS)
                     gate=new CastleGate(boss,pass,id==101,windup+(id==101?SpearFlight.CROSS:0),
                             first,id==101?rear:trailingGaps(r,first));
@@ -221,6 +244,7 @@ final class PatternCast extends Cast {
     }
 
     private final class Shield implements Move {
+        final StarVolley flight=new StarVolley();
         double z;
         final int leg=shieldTravel(r), turn=SHIELD_START+leg, recall=turn+SHIELD_PAUSE;
         final int backTicks=shieldReturn(r), last=recall+backTicks+SHIELD_CATCH-1;
@@ -245,7 +269,15 @@ final class PatternCast extends Cast {
                 if (back) {
                     if (age==span-1) fx.cue(Fx.Cue.DRAW,disc,boss.shieldSocket(),GREEN,SHIELD_CATCH);
                 } else {
-                    for (ServerPlayer p:boss.targets()) if (segment(p.position(),from,to)<=.9) hit(p,0,18);
+                    for(ServerPlayer p:boss.targets()) {
+                        if(contacts.containsKey(p.getUUID())) continue;
+                        if(segment(p.position(),from,to)<=.9) hit(p,0,18,flight);
+                        else {
+                            var watch=StarCatch.watch(p,boss);
+                            if(watch!=null) watch.flat(flight,0,from.add(0,1,0),disc,.9,span-age-1);
+                        }
+                    }
+                    if(age==span-1) flight.finish();
                 }
             }
             if (t == last) finish();
@@ -390,7 +422,8 @@ final class PatternCast extends Cast {
                     boss.sound(point, SoundEvents.TRIDENT_HIT_GROUND, .85f);
                     fx.crash(trajectory(Fx.Cue.PIN,sockets[i],point,1-1./PIN_TICKS),point,PURPLE,23);
                     for (ServerPlayer p : boss.targets())
-                        if (distance(p.position(), point) <= 1.5 && salvoHits.get(i).add(p.getUUID())) hit(p, i, PIN_DAMAGE);
+                        if (distance(p.position(), point) <= 1.5 && salvoHits.get(i).add(p.getUUID()))
+                            hit(p,i,PIN_DAMAGE,OuterSpears.group(salvoHits.get(i)));
                 }
                 if (age >= PIN_TICKS && id == 107 && broken < 0 && t < discharge)
                     boss.target(i, point, GOLD, "电弧扣环");
@@ -630,6 +663,7 @@ final class PatternCast extends Cast {
     }
 
     private final class Stars implements Move {
+        final StarVolley[] flight={new StarVolley(),new StarVolley(),new StarVolley()};
         final int travel=3*r, back=5, last=Math.max(139,70+travel+back);
         final Vec3[] start = new Vec3[3], current = new Vec3[3], reflect = new Vec3[3];
         final ServerPlayer[] source = new ServerPlayer[3];
@@ -685,13 +719,18 @@ final class PatternCast extends Cast {
                     double range = distance(point, player.position());
                     if (range <= 3) live = true;
                     if (segment(player.position(), previous, point) <= .82) {
-                        hit(player, i, 18);
+                        hit(player,i,18,flight[i]);
                         fx.burst(point, RED);
                         current[i] = null;
                         break;
                     }
                 }
                 if (current[i] == null) continue;
+                for(ServerPlayer player:boss.targets()) {
+                    var watch=StarCatch.watch(player,boss);
+                    if(watch!=null) watch.flat(flight[i],0,previous.add(0,.75,0),point.add(0,.75,0),.82,travel-age);
+                }
+                if(age==travel) flight[i].finish();
                 fx.dot(point.add(0, .75, 0), .38, live ? GREEN : PURPLE);
                 fx.shape(Fx.Kind.SIGIL,point.add(0,.75,0),null,live?GREEN:ICE,.91);
                 fx.ring(point, .82, live ? GREEN : RED);

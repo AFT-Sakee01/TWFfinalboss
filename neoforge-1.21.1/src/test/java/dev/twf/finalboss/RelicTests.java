@@ -2,6 +2,7 @@ package dev.twf.finalboss;
 
 import com.mojang.authlib.GameProfile;
 import dev.twf.finalboss.combat.WeaponCombat;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
@@ -47,11 +48,14 @@ public class RelicTests {
         tab.buildContents(new CreativeModeTab.ItemDisplayParameters(h.getLevel().enabledFeatures(), false,
                 h.getLevel().registryAccess()));
         var contents = List.copyOf(tab.getDisplayItems());
-        h.assertTrue(contents.size() == 6, "Expected six entries in creative tab");
+        var expected = new ArrayList<>(IDS);
+        if (!stack("starbound_helmet").isEmpty())
+            expected.addAll(List.of("starbound_helmet", "sundered_bell_chestplate", "stormstride_leggings", "thorncrown_boots"));
+        h.assertTrue(contents.size() == expected.size(), "Wrong equipment tab size: " + contents);
         var recipient = player(h, "Collector", 10.5, 10.5);
         var commandSource = recipient.createCommandSourceStack().withPermission(2).withSuppressedOutput();
-        for (int i = 0; i < IDS.size(); i++) {
-            String id = IDS.get(i);
+        for (int i = 0; i < expected.size(); i++) {
+            String id = expected.get(i);
             var relic = stack(id);
             h.assertTrue(!relic.isEmpty() && relic.getMaxStackSize() == 1 && contents.get(i).is(relic.getItem()),
                     "Incorrect registry or creative entry for " + id);

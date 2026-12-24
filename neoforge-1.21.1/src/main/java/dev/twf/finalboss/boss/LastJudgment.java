@@ -1,5 +1,9 @@
 package dev.twf.finalboss.boss;
 
+import dev.twf.finalboss.boss.armor.stars.StarCatch;
+import dev.twf.finalboss.boss.armor.stars.StarWatch;
+import dev.twf.finalboss.boss.armor.stars.StarVolley;
+
 import java.util.*;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -22,7 +26,40 @@ final class LastJudgment {
     private final Map<UUID,Integer> safeUntil=new HashMap<>();
     private final Map<UUID,LastPursuit> pursuit=new HashMap<>();
     private final Map<UUID,LastChorus> voices=new HashMap<>();
+    private final StarVolley[] batches=new StarVolley[DURATION];
+    private final Map<Integer,List<StarVolley>> endings=new HashMap<>();
     int age=-RETURN;
+
+    private StarVolley batch(int birth) {
+        if(batches[birth]==null) {
+            var group=batches[birth]=new StarVolley();
+            endings.computeIfAbsent(LastSalvo.lastTick(birth,field),t->new ArrayList<>()).add(group);
+        }
+        return batches[birth];
+    }
+
+    private boolean stream(StarWatch watch,Vec3 from,Vec3 to,int safe) {
+        if(watch==null) return safe<=0 && LastSalvo.hit(from,to,age,field);
+        int horizon=watch.listening()?min(StarWatch.HORIZON,DURATION-1-age):0;
+        return LastSalvo.hit(from,to,age,field,StarWatch.MARGIN,horizon,(birth,index,ray,a,b,hit)->{
+            if(hit) {
+                watch.hit(batch(birth));
+                return;
+            }
+            if(AerialCast.crosses(from,to,a,b,LastSalvo.HIT+StarWatch.MARGIN))
+                watch.sphere(batch(birth),index,from,to,a,b,LastSalvo.HIT);
+            if(horizon<=0) return;
+            double along=to.subtract(b).dot(ray.axis());
+            if(along<=0) return;
+            double disc=LastSalvo.HIT*LastSalvo.HIT-(to.distanceToSqr(b)-along*along);
+            if(disc<0) return;
+            int t=age-birth+1;
+            double eta=LastSalvo.time(ray,ray.distance(t)+along-sqrt(disc))-t;
+            if(eta<=0 || eta>horizon || ceil(eta)<safe) return;
+            if(ray.start(ray.distance(t+(int)ceil(eta)-1),field)!=null)
+                watch.incoming(crown.add(b),ray.point(t+1).subtract(b),eta);
+        });
+    }
 
     LastJudgment(ApocalypseKnight knight) {
         k=knight;
@@ -113,22 +150,30 @@ final class LastJudgment {
             var chorus=voices.get(p.getUUID());
             int damage=chorus==null?0:chorus.step(t,from,to);
             var arrows=pursuit.computeIfAbsent(p.getUUID(),id->new LastPursuit(crown));
-            damage=max(damage,arrows.step(k.personalFx(p),from,to,age));
+            StarWatch watch=StarCatch.watch(p,k);
+            int safe=safeUntil.getOrDefault(p.getUUID(),0)-age;
+            int flying=arrows.step(k.personalFx(p),from,to,age,watch);
             var patrol=patrols.computeIfAbsent(p.getUUID(),id->new LastPatrol(crown));
-            damage=max(damage,patrol.step(k.personalFx(p),from,to,age));
-            if(safeUntil.getOrDefault(p.getUUID(),0)>age) continue;
+            flying=max(flying,patrol.step(k.personalFx(p),from,to,age,watch));
+            boolean crystals=stream(watch,from.subtract(crown),to.subtract(crown),safe);
+            if(safe>0) continue;
             // Neither the optional opening nor the background's brief grace
             // period blocks physical crystals. No proximity or speed checks deal damage.
-            Vec3 a=from.subtract(crown), b=to.subtract(crown);
-            if(LastSalvo.hit(a,b,age,field) || LastLoom.hit(a,b,age))
-                damage=max(damage,hard?20:16);
+            if(crystals) flying=max(flying,hard?20:16);
+            else if(LastLoom.hit(from.subtract(crown),to.subtract(crown),age)) damage=max(damage,hard?20:16);
+            // A simultaneous stronger field, thread or body strike stays a non-projectile.
+            boolean projectile=flying>damage;
+            damage=max(damage,flying);
             if(damage==0 && (chorus==null || !chorus.sheltered(to,t)) && LastSky.hit(from,to,crown,age))
                 damage=hard?10:6;
             if(damage==0) continue;
             safeUntil.put(p.getUUID(),age+protection(age));
-            k.hurtPlayer(p,damage);
+            if(projectile) k.hurtProjectile(p,damage);
+            else k.hurtPlayer(p,damage);
             k.personalFx(p).burst(to,color);
         }
+        var closing=endings.remove(age);
+        if(closing!=null) closing.forEach(StarVolley::finish);
         age++;
     }
 }

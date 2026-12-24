@@ -1,5 +1,7 @@
 package dev.twf.finalboss.boss;
 
+import dev.twf.finalboss.boss.armor.stars.StarCatch;
+
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.*;
@@ -52,6 +54,16 @@ public final class GarrisonBolt extends Entity {
             Vec3 point=box.contains(a)?a:box.clip(a,end).orElse(null);
             if(point!=null&&a.distanceToSqr(point)<nearest){
                 victim=p;nearest=a.distanceToSqr(point);end=point;
+            }
+        }
+        if(victim==null && wall.getType()==HitResult.Type.MISS) {
+            for(ServerPlayer p:world.players()) {
+                if(!caster.accepts(p) || p.distanceToSqr(end)>18*18) continue;
+                var watch=StarCatch.watch(p,caster);
+                if(watch==null) continue;
+                var box=p.getBoundingBox().inflate(.09);
+                watch.single(this,box,a,end);
+                watch.straightBox(box,end,velocity,(left-step)/velocity.length(),this);
             }
         }
         setPos(end);left-=step;

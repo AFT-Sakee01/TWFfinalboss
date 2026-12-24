@@ -44,6 +44,7 @@ final class SealRewards {
         }
     }
     static void victory(int mask,List<ServerPlayer> survivors){
+        dev.twf.finalboss.boss.armor.smith.ArmorSmithing.victory(survivors);
         if(mask!=0&&mask!=7)return;
         for(var p:survivors){
             if(p.isCreative()||p.isSpectator()||!p.isAlive())continue;

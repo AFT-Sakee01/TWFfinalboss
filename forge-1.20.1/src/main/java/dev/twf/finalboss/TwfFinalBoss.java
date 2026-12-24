@@ -7,6 +7,7 @@ import dev.twf.finalboss.weapon.lance.TollLanceItem;
 import dev.twf.finalboss.weapon.shield.MirrorBucklerItem;
 import dev.twf.finalboss.weapon.staff.EclipseStaffItem;
 import java.util.List;
+import java.util.stream.Stream;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
@@ -33,11 +34,23 @@ public final class TwfFinalBoss {
             ITEMS.register("eclipse_staff", EclipseStaffItem::new),
             ITEMS.register("four_riders_bell", FourRidersBellItem::new));
 
+    // Keep the weapon list separate: only those six trigger the knight's reprisal.
+    private static List<RegistryObject<Item>> equipment = RELICS;
+
+    public static List<RegistryObject<Item>> equipment() {
+        return equipment;
+    }
+
+    /** Called during armor registration in the full mod. Preserve legacy weapon numbers 1–6. */
+    public static void includeArmor(List<RegistryObject<Item>> armor) {
+        equipment = Stream.concat(RELICS.stream(), armor.stream()).toList();
+    }
+
     public static final RegistryObject<CreativeModeTab> TAB = TABS.register("relics",
             () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.twffinalboss.relics"))
                     .icon(() -> new ItemStack(RELICS.get(0).get()))
-                    .displayItems((parameters, output) -> RELICS.forEach(item -> output.accept(item.get())))
+                    .displayItems((parameters, output) -> equipment().forEach(item -> output.accept(item.get())))
                     .build());
 
     public TwfFinalBoss(FMLJavaModLoadingContext context) {

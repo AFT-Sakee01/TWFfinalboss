@@ -90,6 +90,7 @@ final class CastleToll {
         if(look.lengthSqr()<.1) look=new Vec3(0,0,1);
         Vec3 echo=p.position().add(look.scale(2.25));
         Fx.of(p).shape(Fx.Kind.CLAPPER,k.center(),echo,0xffb866,0);
-        CastleVisit.moulds(p,k.center());
+        var landing=k.arena.victoryFeet();
+        CastleVisit.moulds(p,landing==null?k.center():Vec3.atBottomCenterOf(landing));
     }
 }

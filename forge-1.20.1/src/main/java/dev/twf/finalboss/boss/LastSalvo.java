@@ -138,33 +138,68 @@ final class LastSalvo {
         double a=origin+start*axis, b=origin+end*axis;
         return a<lo && b<lo || a>hi && b>hi;
     }
+    interface Sample {
+        void segment(int birth,int index,Ray ray,Vec3 a,Vec3 b,boolean hit);
+    }
+
+    // Inverse of the actual accelerating flight law, in ticks since launch.
+    static double time(Ray ray,double distance) {
+        return (sqrt(BASE*BASE+4*ACCEL*distance/ray.speed)-BASE)/(2*ACCEL);
+    }
+    static int lastTick(int birth,AABB field) {
+        int end=birth;
+        for(Ray ray:RAYS[birth]) {
+            double exit=Outbound.exit(field,ray.origin,ray.axis);
+            int t=(int)floor(time(ray,exit));
+            // start() includes the face, and the last segment may cross the boundary.
+            if(ray.start(ray.distance(t+1),field)!=null) t++;
+            else if(t>0 && ray.start(ray.distance(t),field)==null) t--;
+            end=max(end,birth+t);
+        }
+        return min(LastSky.END-1,end);
+    }
+
     // Core rays move radially outwards. A whole launch can be skipped
     // when even its fastest or slowest crystal cannot reach the pilot's
     // swept range. The trailing node sprays have different origins.
     static boolean hit(Vec3 before,Vec3 now,int tick,AABB field) {
+        return hit(before,now,tick,field,0,0,null);
+    }
+    static boolean hit(Vec3 before,Vec3 now,int tick,AABB field,double extra,int horizon,Sample sample) {
         int first=firstBirth(tick,field);
-        double r=now.length(), pad=before.distanceTo(now)+HIT+1e-7;
+        boolean touched=false;
+        double radius=HIT+extra;
+        double r=now.length(), pad=before.distanceTo(now)+radius+1e-7;
         double near=r-pad, far=r+pad;
-        double x1=min(before.x,now.x)-HIT, x2=max(before.x,now.x)+HIT;
-        double y1=min(before.y,now.y)-HIT, y2=max(before.y,now.y)+HIT;
-        double z1=min(before.z,now.z)-HIT, z2=max(before.z,now.z)+HIT;
+        double x1=min(before.x,now.x)-radius, x2=max(before.x,now.x)+radius;
+        double y1=min(before.y,now.y)-radius, y2=max(before.y,now.y)+radius;
+        double z1=min(before.z,now.z)-radius, z2=max(before.z,now.z)+radius;
         for(int birth=tick;birth>=first;birth--) {
             int t=tick-birth;
-            double start=travel(t), end=travel(t+1);
+            double start=travel(t), end=travel(t+1+horizon);
             int skip=MIN_SPEED*start>far || MAX_CORE_SPEED*end<near ? coreCount(birth) : 0;
             Ray[] rays=RAYS[birth];
             for(int i=skip;i<rays.length;i++) {
                 Ray ray=rays[i];
-                double distance=ray.speed*start, next=ray.distance(t+1);
+                double distance=ray.speed*start, next=ray.speed*end;
                 if(ray.node==CORE && (distance>far || next<near)) continue;
                 // Allocate endpoints only for shots in the pilot's swept box.
                 Vec3 o=ray.origin, d=ray.axis;
                 if(misses(o.x,d.x,distance,next,x1,x2) || misses(o.y,d.y,distance,next,y1,y2)
                         || misses(o.z,d.z,distance,next,z1,z2)) continue;
                 Vec3 a=ray.start(distance,field);
-                if(a!=null && AerialCast.crosses(before,now,a,ray.point(t+1),HIT)) return true;
+                if(a==null) continue;
+                Vec3 b=ray.point(t+1);
+                boolean hit=AerialCast.crosses(before,now,a,b,HIT);
+                if(sample==null) {
+                    if(hit) return true;
+                } else {
+                    // Do not short-circuit: a later launch may also touch this pilot.
+                    sample.segment(birth,i,ray,a,b,hit);
+                    touched|=hit;
+                }
             }
         }
-        return false;
+        return touched;
     }
 }

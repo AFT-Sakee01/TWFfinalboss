@@ -4,9 +4,9 @@ license="All Rights Reserved"
 
 [[mods]]
 modId="twffinalboss"
-version="1.33.0"
+version="1.34.2"
 displayName="天启骑士与终钟遗兵 | Apocalypse Knight"
-description="Eleven castle defenders, three seals, the Apocalypse Knight and six relics."
+description="Eleven castle defenders, three seals, the Apocalypse Knight, six relics and Final Toll armor."
 
 [[dependencies.twffinalboss]]
 modId="neoforge"

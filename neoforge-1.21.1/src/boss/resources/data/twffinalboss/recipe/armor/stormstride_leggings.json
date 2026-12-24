@@ -1,0 +1,7 @@
+{
+  "type": "twffinalboss:armor_upgrade",
+  "template": "minecraft:amethyst_shard",
+  "base": "minecraft:netherite_leggings",
+  "addition": "minecraft:lightning_rod",
+  "result": "twffinalboss:stormstride_leggings"
+}

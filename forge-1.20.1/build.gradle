@@ -22,10 +22,12 @@ version = '1.0.0'
 base.archivesName = 'twffinalboss-1.20.1'
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
+if (project.hasProperty('armorOutput')) layout.buildDirectory.set(file(project.property('armorOutput')))
+
 // Keep the standalone loot distribution buildable during parallel encounter work.
 def weaponsOnly = providers.gradleProperty('weaponsOnly').map { it.toBoolean() }
         .getOrElse(!file('src/main/java/dev/twf/finalboss/boss/ApocalypseKnight.java').exists())
-if (!weaponsOnly) version = '1.33.0'
+if (!weaponsOnly) version = '1.34.2'
 if (weaponsOnly) {
     sourceSets.main.java.exclude 'dev/twf/finalboss/boss/**'
     sourceSets.test.java.exclude 'dev/twf/finalboss/boss/**'
@@ -33,6 +35,7 @@ if (weaponsOnly) {
 } else {
     sourceSets.main.resources.srcDir 'src/boss/resources'
     apply from: 'gradle/remix-materials.gradle'
+    apply from: 'gradle/armor-checks.gradle'
 }
 def barrageCheck = !weaponsOnly && project.hasProperty('knightBarrageCheck')
 def targetsCheck = !weaponsOnly && project.hasProperty('knightTargetsCheck')
@@ -50,7 +53,7 @@ def orbitCheck = flowCheck || rangeCheckEnabled && project.hasProperty('knightOr
 def demoEnabled = pilotCheck || !weaponsOnly && !rangeCheckEnabled && (pilotDemo || project.hasProperty('knightDemo'))
 def rangeClientEnabled = rangeCheckEnabled || demoEnabled || (!weaponsOnly && project.hasProperty('knightRange'))
 def rangeAudio = rangeClientEnabled && !rangeCheckEnabled && project.hasProperty('knightRangeAudio')
-def battleClientEnabled = rangeClientEnabled || (!weaponsOnly && project.hasProperty('knightBattle'))
+def battleClientEnabled = (!weaponsOnly && project.hasProperty('armorCheck')) || rangeClientEnabled || (!weaponsOnly && project.hasProperty('knightBattle'))
 
 minecraft {
     mappings channel: 'official', version: '1.20.1'
@@ -67,6 +70,10 @@ minecraft {
             if (battleClientEnabled) {
                 workingDirectory layout.buildDirectory.dir('knightBattle').get().asFile
                 property 'twffinalboss.knightBattle', 'true'
+                if (project.hasProperty('armorCheck')) {
+                    workingDirectory layout.buildDirectory.dir('armorCheck').get().asFile
+                    property 'twffinalboss.armorCheck', 'true'
+                }
                 if (project.hasProperty('garrisonCheck')) property 'twffinalboss.garrisonCheck', 'true'
                 if (project.hasProperty('knightImpact')) property 'twffinalboss.knightImpact', 'true'
                 if (project.hasProperty('knightPanorama')) property 'twffinalboss.knightPanorama', 'true'
@@ -148,22 +155,25 @@ tasks.withType(JavaExec).configureEach {
     // Restrict the null OpenAL output to test clients. Leave OS audio and normal instances alone.
     if (name == 'runClient' && (battleClientEnabled || project.hasProperty('knightSmoke')
             || project.hasProperty('smokeClient'))) {
+        def ruinCheck = project.hasProperty('knightRuinCheck') || System.getenv('TWF_RUIN_CHECK') == '1'
+        if (ruinCheck) environment 'TWF_RUIN_CHECK', '1'
+        def waveCapture = orbitCheck || (project.hasProperty('knightRecord') && ruinCheck)
         if (rangeAudio) environment.remove('ALSOFT_DRIVERS')
-        else environment 'ALSOFT_DRIVERS', orbitCheck ? 'wave' : 'null'
+        else environment 'ALSOFT_DRIVERS', waveCapture ? 'wave' : 'null'
         doFirst {
             def options = new File(project.minecraft.runs.client.workingDirectory, 'options.txt')
-            if (orbitCheck) {
+            if (waveCapture) {
                 options.parentFile.mkdirs()
                 def ini = new File(options.parentFile, 'orbit-alsoft.ini')
                 def wav = new File(options.parentFile, 'orbit-sound.wav')
                 ini.setText("[general]\nfrequency=48000\nchannels=stereo\nsample-type=int16\n[wave]\nfile=${wav.absolutePath.replace('\\','/')}\n", 'UTF-8')
                 environment 'ALSOFT_CONF', ini.absolutePath
             }
-            if (rangeClientEnabled || !options.exists()) {
+            if (rangeClientEnabled || waveCapture || !options.exists()) {
                 options.parentFile.mkdirs()
                 def lines = options.isFile() ? options.readLines('UTF-8') : []
                 lines.removeAll { it.startsWith('soundCategory_master:') || it.startsWith('soundCategory_music:') }
-                lines.addAll([orbitCheck ? 'soundCategory_master:0.65' : rangeAudio ? 'soundCategory_master:0.25' : 'soundCategory_master:0.0', 'soundCategory_music:0.0'])
+                lines.addAll([waveCapture ? 'soundCategory_master:0.65' : rangeAudio ? 'soundCategory_master:0.25' : 'soundCategory_master:0.0', 'soundCategory_music:0.0'])
                 if (rangeClientEnabled && !lines.any { it.startsWith('lang:') }) lines.add('lang:zh_cn')
                 options.setText(lines.join('\n') + '\n', 'UTF-8')
             }
@@ -201,6 +211,7 @@ tasks.withType(JavaExec).configureEach {
         doLast {
             def log = new File(project.minecraft.runs.client.workingDirectory, 'logs/latest.log')
             def marker = battleClientEnabled ? 'Knight battle smoke passed' : 'Knight client render completed'
+            if (project.hasProperty('armorCheck')) marker = 'Armor client check passed'
             if (project.hasProperty('garrisonCheck')) marker = 'Garrison client smoke passed'
             if (rangeClientEnabled) marker = rangeCheckEnabled ? 'Knight range check passed' : 'Knight range ready for play'
             if (!log.isFile() || !log.getText('UTF-8').contains(marker))
@@ -213,18 +224,22 @@ def weapons = [
     lance: 'toll_lance', greatsword: 'hoof_greatsword', shield: 'mirror_buckler',
     crossbow: 'storm_crossbow', staff: 'eclipse_staff', bell: 'four_riders_bell'
 ]
-def titles = [zh_cn: '终钟遗兵', en_us: 'Relics of the Final Toll']
+def titles = [zh_cn: weaponsOnly ? '终钟遗兵' : '终钟遗兵与遗甲', en_us: 'Relics of the Final Toll']
 def generatedLang = layout.buildDirectory.dir('generated/lootLang')
 def mergeLang = tasks.register('mergeWeaponLang') {
     inputs.files(fileTree('weapon-dev') { include '*/zh_cn.json', '*/en_us.json' })
     inputs.property('weaponsOnly', weaponsOnly)
     if (!weaponsOnly) inputs.dir('boss-dev/garrison-lang')
+    if (!weaponsOnly) inputs.dir('boss-dev/armor-lang')
     inputs.properties(titles)
     outputs.dir(generatedLang)
     doLast {
         titles.each { locale, title ->
             def entries = ['itemGroup.twffinalboss.relics': title]
             if (!weaponsOnly) entries.putAll(new JsonSlurper().parse(file("boss-dev/garrison-lang/${locale}.json"), 'UTF-8'))
+            if (!weaponsOnly) new JsonSlurper().parse(file("boss-dev/armor-lang/${locale}.json"), 'UTF-8').each { k, v ->
+                if (entries.put(k, v) != null) throw new GradleException("Duplicate armor translation ${k}")
+            }
             weapons.each { folder, id ->
                 def src = file("weapon-dev/${folder}/${locale}.json")
                 def part = new JsonSlurper().parse(src, 'UTF-8')
@@ -248,7 +263,7 @@ if (!weaponsOnly) {
         filesMatching('META-INF/mods.toml') {
             filter { line ->
                 if (line.startsWith('displayName=')) return 'displayName="天启骑士与终钟遗兵 | Apocalypse Knight"'
-                if (line.startsWith('description=')) return 'description="Eleven castle defenders, three seals, the Apocalypse Knight and six relics."'
+                if (line.startsWith('description=')) return 'description="Eleven castle defenders, three seals, the Apocalypse Knight, six relics and Final Toll armor."'
                 return line
             }
         }

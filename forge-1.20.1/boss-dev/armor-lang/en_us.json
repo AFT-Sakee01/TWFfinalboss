@@ -1,0 +1,22 @@
+{
+  "item.twffinalboss.starbound_helmet": "Starbound Helmet",
+  "item.twffinalboss.starbound_helmet.skill": "Bowstring · Warns of incoming shots outside your view",
+  "item.twffinalboss.sundered_bell_chestplate": "Sundered Bell Chestplate",
+  "item.twffinalboss.sundered_bell_chestplate.skill": "Aftertone · Lose 6 health to block up to 4 on the next hit within 3s",
+  "item.twffinalboss.stormstride_leggings": "Stormstride Leggings",
+  "item.twffinalboss.stormstride_leggings.skill": "Sidestep · Sprint 5 blocks and turn sharply to leave a decoy",
+  "item.twffinalboss.thorncrown_boots": "Thorncrown Boots",
+  "item.twffinalboss.thorncrown_boots.skill": "Root · Crouch on landing after a 3-block fall to cushion it and slow foes",
+  "key.twffinalboss.guard": "Final Toll Armor · Star Guard",
+  "armor.twffinalboss.pair": "2 pieces · Graze or time a block. Each star wards off 4% of projectile damage",
+  "armor.twffinalboss.full": "4 pieces · With 3 stars, press [%s] to shield allies. Press again for 12 spears",
+  "advancements.twffinalboss.final_toll": "The Last Star",
+  "advancements.twffinalboss.final_toll.desc": "Defeat the Apocalypse Knight and survive. Smith netherite armor with an amethyst shard. Add a chain for the helmet, a bell for the chestplate, a lightning rod for the leggings or sweet berries for the boots.",
+  "smith.twffinalboss.learned": "Final Toll armor unlocked. Place an amethyst shard, netherite armor and one more item in a smithing table. Use a chain for the helmet, a bell for the chestplate, a lightning rod for the leggings or sweet berries for the boots.",
+  "smith.twffinalboss.attach": "Hold the helmet with the Apocalypse Crown in your offhand. Sneak and use a smithing table to attach it.",
+  "smith.twffinalboss.detach": "Hold the helmet with your offhand empty. Sneak and use a smithing table to retrieve the crown.",
+  "smith.twffinalboss.break": "Earn The Lonely King, then hold the chestplate with your offhand empty. Sneak and use a smithing table to break the chains.",
+  "smith.twffinalboss.restore": "Hold the chestplate with your offhand empty. Sneak and use a smithing table to restore the chains.",
+  "smith.twffinalboss.locked": "Earn The Lonely King to change the shoulder chains.",
+  "smith.twffinalboss.empty": "Empty your offhand first."
+}

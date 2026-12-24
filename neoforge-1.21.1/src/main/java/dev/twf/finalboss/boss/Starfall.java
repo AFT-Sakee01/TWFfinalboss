@@ -1,5 +1,8 @@
 package dev.twf.finalboss.boss;
 
+import dev.twf.finalboss.boss.armor.stars.StarWatch;
+import dev.twf.finalboss.boss.armor.stars.StarVolley;
+
 import net.minecraft.world.phys.Vec3;
 
 import static java.lang.Math.*;
@@ -24,14 +27,21 @@ final class Starfall {
 
     // Work in the moving formation's frame. Each bullet follows a chord
     // for one tick, so disjoint projected intervals cannot touch mid-tick.
-    record Pilot(Vec3 before,Vec3 now,double hit) implements Visitor {
+    record Pilot(Vec3 before,Vec3 now,double hit,StarWatch watch,StarVolley group,double rate) implements Visitor {
+        Pilot(Vec3 before,Vec3 now,double hit) { this(before,now,hit,null,null,1); }
+        double reach() { return hit+(watch==null?0:StarWatch.MARGIN); }
         @Override public boolean bullet(Vec3 a,Vec3 b,int strand,int index) {
-            return AerialCast.crosses(before,now,a,b,hit);
+            if(AerialCast.crosses(before,now,a,b,hit)) return true;
+            if(watch!=null) {
+                watch.sphere(group,strand*65536+index,before,now,a,b,hit);
+                if(watch.listening()) watch.line(b,b.subtract(a).scale(rate),now,hit,StarWatch.HORIZON,null);
+            }
+            return false;
         }
         @Override public Range along(Vec3 from,Vec3 to,Vec3 axis) {
             if(axis.lengthSqr()<.99) return null;
             double a=before.subtract(from).dot(axis), b=now.subtract(to).dot(axis);
-            double pad=hit+1e-6; // rounding at the world border
+            double pad=reach()+1e-6; // rounding at the world border
             return new Range(min(a,b)-pad,max(a,b)+pad);
         }
     }
@@ -78,7 +88,7 @@ final class Starfall {
         if(depth!=null && out instanceof Pilot p && r1>=0) {
             // Even a spinning chord stays beyond the smaller endpoint's
             // projection on its angular bisector.
-            double distance=p.now.distanceTo(center), pad=p.before.distanceTo(p.now)+p.hit+1e-6;
+            double distance=p.now.distanceTo(center), pad=p.before.distanceTo(p.now)+p.reach()+1e-6;
             if(distance-pad>r0*(1+BEVEL) || distance+pad<r1*(1-BEVEL)*cos(spin*.5)) return false;
         }
         for(int row=0;row<=rows;row++) {
@@ -163,7 +173,7 @@ final class Starfall {
                     double size=strand==0?0:strand==1?HELIX_RADIUS:-HELIX_RADIUS;
                     Vec3 a=from.add(offset).add(radial(side,forward,angle-omega,size));
                     Vec3 b=to.add(offset).add(radial(side,forward,angle,size));
-                    if(out.bullet(a,b,strand,j)) return true;
+                    if(out.bullet(a,b,strand,out instanceof Pilot?lane*32+j:j)) return true;
                 }
             }
         }

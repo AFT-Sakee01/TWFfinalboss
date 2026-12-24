@@ -1,5 +1,8 @@
 package dev.twf.finalboss.boss;
 
+import dev.twf.finalboss.boss.armor.stars.StarCatch;
+import dev.twf.finalboss.boss.armor.stars.StarVolley;
+
 import java.util.*;
 import dev.twf.finalboss.boss.Barrage.Moon;
 import net.minecraft.server.level.ServerPlayer;
@@ -11,6 +14,8 @@ final class RangedCast extends Cast {
     private static final int GOLD=0xffc553, VIOLET=0xc074ff, RED=0xff513b;
     private static final String[] NAMES={"弦月连斩","黑羽连弩","棱镜折光","铁蹄跳弹","星冕轮舞","丧钟霰弹"};
     private final Vec3[] locks=new Vec3[3], launches=new Vec3[6], landings=new Vec3[6];
+    private final Map<Integer,StarVolley> volleys=new HashMap<>();
+    private StarVolley group(int i) { return volleys.computeIfAbsent(i,k->new StarVolley()); }
     private Moon moon;
     private final ArrowBloom archer;
     private final PrismCast prism;
@@ -35,7 +40,11 @@ final class RangedCast extends Cast {
         int mask=hits.getOrDefault(p.getUUID(),0);
         if ((mask & 1<<group)==0) {
             hits.put(p.getUUID(),mask | 1<<group);
-            boss.hurtPlayer(p,amount);
+            if(id==301 || id==306 && (group&1)!=0) {
+                var watch=StarCatch.watch(p,boss);
+                if(watch!=null) watch.hit(group(group));
+                boss.hurtProjectile(p,amount);
+            } else boss.hurtPlayer(p,amount);
         }
     }
     private static double distance(Vec3 a,Vec3 b) { return Math.hypot(a.x-b.x,a.z-b.z); }
@@ -76,7 +85,20 @@ final class RangedCast extends Cast {
         for(var p:boss.targets()) {
             double dz=p.getZ()-front.z;
             if(dz>=-Moon.SPEED-.22 && dz<=.22 && moon.covers(p.getX()-c.x)) hit(p,0,16);
+            else if(!hits.containsKey(p.getUUID())) {
+                var watch=StarCatch.watch(p,boss);
+                if(watch==null) continue;
+                var box=new net.minecraft.world.phys.AABB(p.getX()-Moon.WIDTH,front.y-1,p.getZ()-.22,
+                        p.getX()+Moon.WIDTH,front.y+1,p.getZ()+.22);
+                Vec3 v=new Vec3(0,0,Moon.SPEED);
+                for(int i=-moon.left();i<=moon.right();i++) {
+                    Vec3 head=front.add(i*Moon.PITCH,0,0);
+                    watch.box(group(0),i,box,head.subtract(v),head);
+                    watch.straightBox(box,head,v,flight-age,null);
+                }
+            }
         }
+        if(age==flight) group(0).finish();
     }
     private Vec3 landing(int i,Vec3 track) {
         boolean across=i>=3;
@@ -165,14 +187,17 @@ final class RangedCast extends Cast {
                 Vec3 prev=age==0?pos:c.add(starPoint(i,j,r,age-1));
                 for (var p:targets) {
                     int count=hits.getOrDefault(p.getUUID(),0);
-                    if (count<3 && t>=cooldown.getOrDefault(p.getUUID(),0)
-                            && PatternGeometry.segment(p.position(),prev,pos)<.55) {
-                        boss.hurtPlayer(p,14);
+                    if(count>=3 || t<cooldown.getOrDefault(p.getUUID(),0)) continue;
+                    var watch=StarCatch.watch(p,boss);
+                    if(PatternGeometry.segment(p.position(),prev,pos)<.55) {
+                        if(watch!=null) watch.hit(group(i));
+                        boss.hurtProjectile(p,14);
                         hits.put(p.getUUID(),count+1);
                         cooldown.put(p.getUUID(),t+17);
-                    }
+                    } else if(watch!=null) watch.flat(group(i),j,prev,pos,.55,3*r-age);
                 }
             }
+            if(age==3*r) group(i).finish();
         }
         if (t>=spiralEnd(r)) finish();
     }
@@ -211,7 +236,15 @@ final class RangedCast extends Cast {
         for(int j=0;j<count;j++) {
             Vec3 step=radial(Barrage.shardAngle(count,j,mode==Barrage.SECONDARY),SHARD_SPEED);
             Vec3 fragment=pos.add(step.scale(age)),prev=age==0?pos:fragment.subtract(step);
-            for(var p:targets) if(PatternGeometry.segment(p.position(),prev,fragment)<.53) hit(p,group,damage);
+            for(var p:targets) {
+                if((hits.getOrDefault(p.getUUID(),0)&1<<group)!=0) continue;
+                if(PatternGeometry.segment(p.position(),prev,fragment)<.53) hit(p,group,damage);
+                else {
+                    var watch=StarCatch.watch(p,boss);
+                    if(watch!=null) watch.flat(group(group),mode*count+j,prev,fragment,.53,shardTicks-age);
+                }
+            }
         }
+        if(mode==Barrage.SECONDARY && age==shardTicks) group(group).finish();
     }
 }

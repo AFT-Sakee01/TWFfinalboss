@@ -1,9 +1,9 @@
 package dev.twf.finalboss.boss;
 
+import dev.twf.finalboss.boss.armor.stars.StarCatch;
+
 import java.util.*;
 import java.util.function.BooleanSupplier;
-import java.util.function.Consumer;
-import java.util.function.Predicate;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 
@@ -37,27 +37,29 @@ final class Airborne {
     }
 
     void launch(AerialCast cast,ServerPlayer personal,int wave,float damage,int variant,Vec3 a,Vec3 b) {
-        launch(Outbound.key(cast.id,wave,variant),personal,a,b,
-                p->!boss.inFinale() && !cast.struck(p,wave),p->cast.hit(p,wave,damage));
-    }
-    void launch(int key,ServerPlayer personal,Vec3 a,Vec3 b,
-                Predicate<ServerPlayer> eligible,Consumer<ServerPlayer> impact) {
+        int key=Outbound.key(cast.id,wave,variant);
+        var group=cast.group(wave);
         var box=boss.arena.flight.bounds();
         var volley=new Outbound(box,a,b,key);
-        if(volley.last<=0) return;
+        group.attach();
+        if(volley.last<=0) { group.release(); return; }
+        int first=group.reserve(volley.shots.size());
         add(new BooleanSupplier() {
             int age;
             @Override public boolean getAsBoolean() {
                 age++;
                 var targets=boss.targets();
-                if(personal!=null && !targets.contains(personal)) return false;
+                if(personal!=null && !targets.contains(personal)) { group.release(); return false; }
                 Fx channel=personal==null?boss.fx():boss.personalFx(personal);
                 channel.shape(Fx.Kind.OUTBOUND,a,b,key,age);
                 for(var p:targets) {
-                    if(personal!=null && p!=personal || !eligible.test(p)) continue;
-                    if(volley.hit(before(p),p.getBoundingBox().getCenter(),age))
-                        impact.accept(p);
+                    if(personal!=null && p!=personal || boss.inFinale() || cast.struck(p,wave)) continue;
+                    if(volley.hit(before(p),p.getBoundingBox().getCenter(),age,StarCatch.watch(p,boss),group,first)) {
+                        if(volley.whips==null) cast.projectile(p,wave,damage);
+                        else cast.hit(p,wave,damage);
+                    }
                 }
+                if(age>=volley.last) group.release();
                 return age<volley.last;
             }
         });

@@ -1,5 +1,8 @@
 package dev.twf.finalboss.boss;
 
+import dev.twf.finalboss.boss.armor.stars.StarCatch;
+import dev.twf.finalboss.boss.armor.stars.StarVolley;
+
 import java.util.*;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -11,6 +14,11 @@ import static java.lang.Math.*;
 
 /** The rider owns the flying tips, including during recovery. No world entities or chunk tickets. */
 final class OuterSpears {
+    static final class Contacts extends HashSet<UUID> {
+        final StarVolley group=new StarVolley();
+    }
+    static StarVolley group(Set<UUID> hits) { return hits instanceof Contacts set?set.group:null; }
+
     private final ApocalypseKnight boss;
     private final Deque<Wave> waves=new ArrayDeque<>();
     private int practiceTick=-1;
@@ -45,7 +53,12 @@ final class OuterSpears {
 
     void tick() {
         if(waves.isEmpty()) return;
-        while(!waves.isEmpty() && waves.getFirst().expired()) waves.removeFirst();
+        for(var it=waves.iterator();it.hasNext();) {
+            Wave wave=it.next();
+            if(!wave.expired()) continue;
+            if(wave.group!=null) wave.group.release();
+            it.remove();
+        }
         for(Wave wave:List.copyOf(waves)) {
             if(boss.isRemoved()) break;
             wave.tick();
@@ -61,7 +74,7 @@ final class OuterSpears {
     }
 
     private record Row(Vec3 start,Vec3 forward) {}
-    private record Trace(Vec3 a,Vec3 b,double radius) {
+    private record Trace(Vec3 a,Vec3 b,double radius,int id,boolean half) {
         boolean intersects(AABB box) {
             // Keep a margin for AABB.clip's tolerance at grazing contacts.
             double pad=radius+1e-6;
@@ -96,7 +109,14 @@ final class OuterSpears {
         CastleBarrage.Plan rain;
         int release,life,crossing;
 
-        Wave(Set<UUID> shared) { hits=shared==null?new HashSet<>():shared; }
+        final StarVolley group;
+        final int base;
+        Wave(Set<UUID> shared) {
+            hits=shared==null?new Contacts():shared;
+            group=group(hits);
+            if(group!=null) group.attach();
+            base=group==null?0:group.reserve(65536);
+        }
 
         void add(Fx.Path shot) {
             paths.add(shot);
@@ -136,32 +156,48 @@ final class OuterSpears {
             double multiplier=KnightConfig.OUTER.get();
             if(multiplier==0) return;
             var traces=new ArrayList<Trace>();
+            int id=base;
             if(rain!=null) {
                 for(var lance:rain.lances()) {
+                    id++;
                     double a=(age-lance.fired())/lance.travel();
                     double b=(age+1-lance.fired())/lance.travel();
                     if(a>=1 || b<=0) continue;
                     double mid=(max(0,a)+min(1,b))*.5, width=lance.large()?.44:.31;
                     Vec3 knee=lance.point(mid);
-                    traces.add(new Trace(lance.point(max(0,a)),knee,width));
-                    traces.add(new Trace(knee,lance.point(min(1,b)),width));
+                    traces.add(new Trace(lance.point(max(0,a)),knee,width,id,true));
+                    traces.add(new Trace(knee,lance.point(min(1,b)),width,id,true));
                 }
             } else {
                 double next=clock(crossing,age-release+1);
                 if(t>=CROSS) {
                     double a=advance(scene.radius(),t),b=advance(scene.radius(),next);
-                    for(Row s:row) traces.add(new Trace(s.start.add(s.forward.scale(a)),s.start.add(s.forward.scale(b)),.26));
+                    for(Row s:row) traces.add(new Trace(s.start.add(s.forward.scale(a)),s.start.add(s.forward.scale(b)),.26,++id,false));
                 }
+                id=base+32768;
                 for(var wing:wings) for(int i=0;i<WINGS;i++) {
+                    id++;
                     double begin=max(t,wingDelay(i));
                     if(next<=begin) continue;
                     Vec3 knee=wing.tip(i,(begin+next)*.5);
-                    traces.add(new Trace(wing.tip(i,begin),knee,.25));
-                    traces.add(new Trace(knee,wing.tip(i,next),.25));
+                    traces.add(new Trace(wing.tip(i,begin),knee,.25,id,true));
+                    traces.add(new Trace(knee,wing.tip(i,next),.25,id,true));
                 }
             }
             if(traces.isEmpty()) return;
             AABB area=bounds(traces);
+            // Keep the original entity query and the exact first-hit order. Only observe
+            // players in range of the exterior tips, excluding the protected deck.
+            if(group!=null) for(ServerPlayer p:boss.world().players()) {
+                if(hits.contains(p.getUUID()) || protectedFloor(p.position()) || area.distanceToSqr(p.position())>96*96) continue;
+                var watch=StarCatch.watch(p,boss);
+                if(watch==null) continue;
+                for(Trace tr:traces) {
+                    var box=p.getBoundingBox().inflate(tr.radius);
+                    watch.box(group,tr.id,box,tr.a,tr.b);
+                    if(watch.listening()) watch.straightBox(box,tr.b,tr.b.subtract(tr.a).scale(tr.half?2:1),life-age-1,null);
+                }
+            }
             float playerDamage=(float)((rain==null?PatternCast.WALL_DAMAGE:PatternCast.PIN_DAMAGE)*multiplier);
             float mobDamage=(float)((rain==null?10:9)*multiplier);
             for(var target:boss.world().getEntitiesOfClass(LivingEntity.class,area.inflate(.5))) {
@@ -171,7 +207,11 @@ final class OuterSpears {
                         || protectedFloor(target.position())) continue;
                 for(Trace trace:traces) if(trace.intersects(target.getBoundingBox())) {
                     hits.add(target.getUUID());
-                    if(target instanceof ServerPlayer p) boss.hurtPlayer(p,playerDamage);
+                    if(target instanceof ServerPlayer p) {
+                        var watch=StarCatch.watch(p,boss);
+                        if(watch!=null && group!=null) watch.hit(group);
+                        boss.hurtProjectile(p,playerDamage);
+                    }
                     else target.hurt(boss.damageSources().mobAttack(boss),mobDamage);
                     break;
                 }

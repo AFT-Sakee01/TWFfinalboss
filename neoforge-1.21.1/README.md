@@ -1,11 +1,11 @@
 # 天启骑士与终钟遗兵 · NeoForge 1.21.1
 
-在暮色森林最终城堡挑战 11 种守军，解开三重封印，迎战天启骑士。整合版包含六件遗兵、联机战斗、技能练习和演示模式。
+在暮色森林最终城堡挑战 11 种守军，解开三重封印，迎战天启骑士。主线 1.34.2 的战利品页和共享宝箱包含六件遗兵、四件终钟遗甲。[装备与结算规则](../docs/LOOT.md)
 
 ## 安装
 
 1. 使用 Minecraft Java 1.21.1、Java 21 和 [NeoForge 21.1.265](https://neoforged.net/) 或相同 21.1 系列的更新版本。新建独立实例，保留原存档备份。
-2. 将 [twffinalboss-1.21.1-neoforge-1.32.0.jar](https://github.com/AFT-Sakee01/TWFfinalboss/releases/download/v1.32.0/twffinalboss-1.21.1-neoforge-1.32.0.jar) 放进 `mods`。进入自然城堡需要[暮色森林 4.8.3345](https://www.curseforge.com/minecraft/mc-mods/the-twilight-forest/files/7797302)。联机时客户端和服务端使用相同的玩法模组。
+2. 运行 `./gradlew build`，将 `build/libs/twffinalboss-1.21.1-neoforge-1.34.2.jar` 放进 `mods`。进入自然城堡需要[暮色森林 4.8.3345](https://www.curseforge.com/minecraft/mc-mods/the-twilight-forest/files/7797302)。联机时客户端和服务端使用相同的玩法模组。
 3. 创造模式下可在最终城堡主塔顶使用 `/twfboss demo`。用 **R** 打开招式面板，`/twfboss range leave` 退出练习。可用 `/twfboss finale` 单独体验终局。
 
 ## NVIDIA RTX Remix

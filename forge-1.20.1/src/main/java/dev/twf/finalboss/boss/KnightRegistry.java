@@ -59,12 +59,16 @@ public final class KnightRegistry {
         for(String name:new String[]{"shuttle_brooch","crescent_pendulum","sunforge_crest",
                 "shackle_heart","storm_key","rotthorn_seed"})
             TROPHIES.register(name,()->new Item(new Item.Properties().rarity(Rarity.RARE)));
+        dev.twf.finalboss.boss.armor.ArmorGear.register(bus, TROPHIES);
+        dev.twf.finalboss.boss.armor.smith.ArmorSmithing.register(bus);
         TROPHIES.register(bus);
         TYPES.register(bus);
         BLOCKS.register(bus);
         bus.addListener(KnightRegistry::attributes);
         Fx.init();
     }
+
+    public static Item crownItem() { return CROWN.get(); }
 
     private static void attributes(EntityAttributeCreationEvent e) {
         for(var kind:GarrisonKind.values()) e.put(kind.type(),kind.attributes());

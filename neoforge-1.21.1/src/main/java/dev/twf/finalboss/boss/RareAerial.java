@@ -1,5 +1,7 @@
 package dev.twf.finalboss.boss;
 
+import dev.twf.finalboss.boss.armor.stars.StarCatch;
+
 import java.util.*;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -82,8 +84,8 @@ final class RareAerial {
         view.shape(Fx.Kind.SKY_SPHERE,lock.center,null,RED,radius);
         Vec3 before=cast.before(p), now=p.getBoundingBox().getCenter();
         if(age>=12 && !cast.struck(p,leg) && Starfall.shell(lock.center,lock.goal,true,leg,phase,
-                new Starfall.Pilot(before,now,Starfall.HIT)))
-            cast.hit(p,leg,24);
+                new Starfall.Pilot(before,now,Starfall.HIT,StarCatch.watch(p,k),cast.group(leg),AerialCast.rate(cast.id))))
+            cast.projectile(p,leg,24);
         if(left==0 && now.distanceTo(lock.center)<=radius) cast.hit(p,leg,24);
     }
 
@@ -103,7 +105,16 @@ final class RareAerial {
             Vec3 start=crown(lock.goal,axis,side,up,angle-phase,left+1,j);
             Vec3 end=crown(lock.goal,axis,side,up,angle,left,j);
             view.shape(Fx.Kind.SKY_LANCE,end,end.add(end.subtract(start)),j%2==0?RED:VIOLET,1);
-            if(age>=14 && AerialCast.crosses(prev,now,start,end,1.07)) cast.hit(p,leg,20);
+            if(age>=14 && !cast.struck(p,leg)) {
+                if(AerialCast.crosses(prev,now,start,end,1.07)) cast.projectile(p,leg,20);
+                else {
+                    var watch=StarCatch.watch(p,k);
+                    if(watch!=null) {
+                        watch.sphere(cast.group(leg),j,prev,now,start,end,1.07);
+                        watch.line(end,end.subtract(start).scale(AerialCast.rate(cast.id)),now,1.07,left,null);
+                    }
+                }
+            }
         }
         if(left==0 && now.distanceTo(lock.goal)>safe) cast.hit(p,leg,20);
     }

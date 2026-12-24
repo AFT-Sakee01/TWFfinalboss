@@ -1,0 +1,22 @@
+{
+  "item.twffinalboss.starbound_helmet": "缚星战盔",
+  "item.twffinalboss.starbound_helmet.skill": "听弦 · 提醒视野外即将命中的飞弹",
+  "item.twffinalboss.sundered_bell_chestplate": "裂钟胸铠",
+  "item.twffinalboss.sundered_bell_chestplate.skill": "留响 · 单次失去 6 点生命，3 秒内下次少受至多 4 点伤害",
+  "item.twffinalboss.stormstride_leggings": "苍雷护腿",
+  "item.twffinalboss.stormstride_leggings.skill": "错身 · 疾跑 5 格后急转，留下雷影引开追兵",
+  "item.twffinalboss.thorncrown_boots": "荆冠战靴",
+  "item.twffinalboss.thorncrown_boots.skill": "生根 · 从 3 格高处潜行落地，减轻摔伤并缠住敌人",
+  "key.twffinalboss.guard": "终钟遗甲 · 万星归甲",
+  "armor.twffinalboss.pair": "两件 · 擦弹或精准格挡拾星，每星减免 4% 飞弹伤害",
+  "armor.twffinalboss.full": "四件 · 满三星按 [%s] 护队，再按放出十二星矛",
+  "advancements.twffinalboss.final_toll": "最后一颗星",
+  "advancements.twffinalboss.final_toll.desc": "在正式战中击败天启骑士并存活。用紫水晶碎片和下界合金防具锻造遗甲。战盔加锁链，胸铠加钟，护腿加避雷针，战靴加甜浆果。",
+  "smith.twffinalboss.learned": "终钟遗甲已解锁。在锻造台放入紫水晶碎片、下界合金防具和对应材料。战盔用锁链，胸铠用钟，护腿用避雷针，战靴用甜浆果。",
+  "smith.twffinalboss.attach": "主手持战盔，副手持天启王冠，潜行右击锻造台装上王冠",
+  "smith.twffinalboss.detach": "主手持战盔，副手留空，潜行右击锻造台取回王冠",
+  "smith.twffinalboss.break": "取得「孤独的王」后，手持胸铠，空副手潜行右击锻造台换上断链扣",
+  "smith.twffinalboss.restore": "手持胸铠，空副手潜行右击锻造台还原肩链",
+  "smith.twffinalboss.locked": "取得「孤独的王」后可切换断链扣",
+  "smith.twffinalboss.empty": "请先腾空副手"
+}

@@ -1,5 +1,7 @@
 package dev.twf.finalboss.boss;
 
+import dev.twf.finalboss.boss.armor.stars.StarCatch;
+
 import java.util.*;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -156,6 +158,7 @@ final class HunterSalvo {
         int age;
         Bolt(ServerPlayer p,int wave,int slot,Vec3 pos,Vec3 heading) {
             this.target=p; this.wave=wave; this.slot=slot; this.pos=pos; this.heading=heading;
+            cast.group(wave).attach();
         }
         int tint() { return spent?SPENT:red?RED:eclipse?ROSE:GOLD; }
         private int color() { return tint()|((wave*4+slot)<<24); }
@@ -195,7 +198,16 @@ final class HunterSalvo {
             boolean hit=!spent && AerialCast.crosses(before,now,pos,next,eclipse?1.13:1.03)
                     && !blocked(pos,now);
             BlockHitResult contact=!hit && !spent ? collision(boss,pos,next):null;
+            if(!spent && !hit && contact==null && !cast.struck(target,wave)) {
+                var watch=StarCatch.watch(target,boss);
+                if(watch!=null) {
+                    double radius=eclipse?1.13:1.03;
+                    watch.sphere(cast.group(wave),slot,before,now,pos,next,radius);
+                    watch.line(next,next.subtract(pos),now,radius,12,boss);
+                }
+            }
             if(contact!=null) {
+                cast.group(wave).release();
                 // Energy continues on the same heading through terrain. Cold
                 // blue heads have lost guidance and can no longer harm anyone.
                 spent=true;
@@ -205,7 +217,8 @@ final class HunterSalvo {
             boss.fx().shape(Fx.Kind.HUNTER,pos,next,color(),red && !spent?-age:age);
             if(hit || !boss.arena.flight.contains(next)) {
                 boss.fx().shape(Fx.Kind.HUNTER_HIT,pos,next,color(),1);
-                if(hit) cast.hit(target,wave,eclipse?22:18);
+                if(hit) cast.projectile(target,wave,eclipse?22:18);
+                if(!spent) cast.group(wave).release();
                 if(hit && slot<2) boss.sound(next,SoundEvents.AMETHYST_BLOCK_BREAK,.72f);
                 return false;
             }

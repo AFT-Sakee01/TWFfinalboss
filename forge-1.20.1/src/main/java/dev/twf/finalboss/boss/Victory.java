@@ -22,19 +22,21 @@ final class Victory {
         }
         p.sendSystemMessage(Component.literal("§6无声钟舌 × "+(data.getBoolean("tongue")?1:0)+"   §d钟片 × "+
                 data.getInt("fragments")+"   §7点击领取，或 /twfboss reward 编号"));
-        for (int i=0;i<TwfFinalBoss.RELICS.size();i++) {
+        var equipment=TwfFinalBoss.equipment();
+        for (int i=0;i<equipment.size();i++) {
             String number=String.valueOf(i+1);
-            p.sendSystemMessage(Component.literal("§e["+number+"] §f").append(TwfFinalBoss.RELICS.get(i).get().getDescription())
+            p.sendSystemMessage(Component.literal("§e["+number+"] §f").append(equipment.get(i).get().getDescription())
                     .withStyle(s -> s.withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND,"/twfboss reward "+number))));
         }
         return 1;
     }
     static int claim(ServerPlayer p,int choice) {
-        if (choice<1 || choice>TwfFinalBoss.RELICS.size()) return 0;
+        var equipment=TwfFinalBoss.equipment();
+        if (choice<1 || choice>equipment.size()) return 0;
         CompoundTag data=account(p);
         boolean first=data.getBoolean("tongue");
         RelicRewards reward=first ? RelicRewards.FIRST_VICTORY : RelicRewards.REMATCH;
-        var stack=reward.selection(TwfFinalBoss.RELICS.get(choice-1).getId());
+        var stack=reward.selection(equipment.get(choice-1).getId());
         int fragments=data.getInt("fragments");
         if (stack.isEmpty() || fragments<reward.fragmentCost()) {
             p.sendSystemMessage(Component.literal("§c需要无声钟舌或两枚钟片。"));
@@ -51,7 +53,7 @@ final class Victory {
             data.putInt("fragments",fragments);
             return 0;
         }
-        p.sendSystemMessage(Component.literal("§a已领取终钟遗兵。"));
+        p.sendSystemMessage(Component.literal("§a已领取").append(equipment.get(choice-1).get().getDescription()));
         return 1;
     }
 }
